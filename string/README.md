@@ -6,7 +6,7 @@ MIDI 파일의 현악 트랙마다 세 가지 CC 곡선을 그려 넣는 프로�
 - **M** (modulation, CC1): 연주되는 다이내믹 레이어. 음색도 함께 바뀝니다
 - **V** (vibrato, CC21)
 
-**설명서: [`docs/manual.html`](docs/manual.html)** — 빠른 시작부터 화면의 항목 하나하나까지, 그림과 함께 설명한 한 파일짜리 설명서입니다. 내려받아 브라우저로 엽니다(GitHub에서 파일을 열면 소스가 보이니, 파일 화면 오른쪽 위의 내려받기 단추로 받으세요).
+**설명서: <https://incheol-kim.github.io/emotizer/string/docs/manual.html>** — 빠른 시작부터 화면의 항목 하나하나까지, 그림과 함께 설명합니다. 같은 설명서가 파일 하나로 [`docs/manual.html`](docs/manual.html)에 들어 있어서, 내려받아 인터넷 없이 브라우저로 열 수도 있습니다.
 
 아직 만드는 중이고, 소리를 들어 보며 다듬는 일이 남아 있습니다.
 

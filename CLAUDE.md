@@ -11,7 +11,9 @@ command.
 - **V**, vibrato, CC21.
 
 `string/docs/manual.html` (Korean, one file with its pictures inside) is the manual, from a quick
-start to every control; `string/README.md` (Korean) says how the program is used in short; `string/docs/render-research.md` says
+start to every control. GitHub Pages serves this repository as it is (`.nojekyll`), so the manual
+is read at `https://incheol-kim.github.io/emotizer/string/docs/manual.html`, and `index.html` at
+the root sends a visitor of the site on to it; `string/README.md` (Korean) says how the program is used in short; `string/docs/render-research.md` says
 what the curves rest on and what was tried; `string/docs/licenses.md` says where everything that
 is shipped comes from.
 
