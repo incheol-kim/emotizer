@@ -1,3 +1,5 @@
+**한국어** · [English](README.en.md) · [日本語](README.ja.md)
+
 # String Emotizer
 
 MIDI 파일의 현악 트랙마다 세 가지 CC 곡선을 그려 넣는 프로그램입니다.
@@ -200,12 +202,12 @@ node --test "web-tests/*.test.js"          화면의 순수 부분 테스트 (No
 node tools/dev/page_check.mjs <주소> --shot=그림.png --eval="…"    화면을 헤드리스 브라우저로 점검
 ```
 
-설명서(`docs/manual.html`)는 `docs/manual.src.html`에서 만듭니다. 글은 그 파일에서 고치고, 그림은 실제 화면에서 다시 찍어 넣습니다(순서는 `tools/dev/build_manual.py`의 맨 위에 있습니다).
+설명서(`docs/manual.html`, `manual.en.html`, `manual.ja.html`)는 `docs/manual-source/`에서 만듭니다. 글은 그 폴더의 `ko.html`, `en.html`, `ja.html`에서 고치고(세 언어를 함께), 그림은 실제 화면에서 언어마다 다시 찍어 넣습니다(순서는 `tools/dev/build_manual.py`의 맨 위에 있습니다).
 
 ```
-uv run python tools/dev/build_manual.py files ../temp/manual-work      그림 두 장에 쓰는 작은 MIDI 파일
-node tools/dev/manual_shots.mjs <서버 주소> <파일 없이 띄운 서버 주소>     화면에서 그림을 찍습니다 (시험용 서버 둘)
-uv run python tools/dev/build_manual.py                                그림을 넣어 docs/manual.html을 만듭니다
+uv run python tools/dev/build_manual.py files ../temp/manual-work                      그림 두 장에 쓰는 작은 MIDI 파일
+node tools/dev/manual_shots.mjs <서버 주소> <파일 없이 띄운 서버 주소> --lang=ko        화면에서 그림을 찍습니다 (en, ja도 같은 식으로. 시험용 서버 둘)
+uv run python tools/dev/build_manual.py                                                그림을 넣어 세 언어의 설명서를 만듭니다
 ```
 
 `research/`는 자료를 들여다보고 모델을 학습하는 환경입니다. 프로그램을 쓰는 데는 필요 없고, 개인 스타일의 신경망 학습을 할 때만 쓰입니다(그때 uv가 알아서 준비합니다).

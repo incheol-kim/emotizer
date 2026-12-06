@@ -1,0 +1,603 @@
+<!--
+The manual's words in Japanese. tools/dev/build_manual.py puts them into shell.html (what all
+languages share) and the pictures into them. ko.html and en.html say the same in Korean and
+English: the three have the same elements in the same order (a test holds them to that), so a
+change here is a change there. The names of the page's controls are written as the page shows
+them in Japanese (web/i18n.js).
+
+title: String Emotizer マニュアル
+description: MIDIファイルの弦楽トラックに expression、modulation、vibrato のカーブを描く String Emotizer のマニュアル
+contents: 目次
+back: 前の画像
+next: 次の画像
+auto: 自動で送る
+stop: 停止
+-->
+<!-- nav -->
+  <a class="name" href="#top">String Emotizer マニュアル</a>
+  <ol>
+    <li class="first"><a href="#quick">クイックスタート</a></li>
+    <li class="part">画面</li>
+    <li><a href="#window">画面のあらまし</a></li>
+    <li><a href="#emv">E、M、V</a></li>
+    <li><a href="#tracks">トラック</a></li>
+    <li><a href="#render">Render</a></li>
+    <li><a href="#strength">強さ</a></li>
+    <li><a href="#solo">ソロとセクション</a></li>
+    <li><a href="#lanes">E/M/V ビュー</a></li>
+    <li><a href="#listen">聴く</a></li>
+    <li><a href="#save">保存</a></li>
+    <li><a href="#cc">CC番号</a></li>
+    <li><a href="#settings">言語、ヒント、表示</a></li>
+    <li class="part">さらに合わせる</li>
+    <li><a href="#libraries">ライブラリの測定</a></li>
+    <li><a href="#personal">マイスタイル</a></li>
+    <li class="part">そのほか</li>
+    <li><a href="#command">コマンドで使う</a></li>
+    <li><a href="#start">起動と終了、準備</a></li>
+    <li><a href="#how">カーブの描かれ方</a></li>
+    <li><a href="#trouble">困ったとき</a></li>
+  </ol>
+<!-- main -->
+
+<h1>String Emotizer マニュアル</h1>
+<p class="lead">MIDIファイルの弦楽トラックごとに、expression、modulation、vibrato のカーブを描き込むプログラムです。ブラウザで見て、聴いて、保存します。</p>
+
+<div class="hero">
+  <svg viewBox="0 0 640 170" role="img" aria-label="Eは太線、Mは細線、Vは点線で描かれた3本のカーブ">
+    <g stroke="#262a33" stroke-width="1">
+      <path d="M0 42H640M0 85H640M0 128H640"/>
+      <path d="M80 0V170M160 0V170M240 0V170M320 0V170M400 0V170M480 0V170M560 0V170"/>
+    </g>
+    <g fill="none" stroke="#e0a458" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="1.6" d="M0 78C110 58 190 34 320 46S520 96 640 66"/>
+      <path stroke-width="3.6" d="M0 64C26 40 48 86 80 58S122 26 152 52 190 84 222 48 268 16 300 54 344 92 380 50 430 20 470 54 520 90 560 56 612 36 640 50"/>
+      <path stroke-width="2.6" stroke-dasharray="1 6" d="M0 150H38C58 150 60 122 88 122H150C170 122 172 150 190 150H230C250 150 252 114 285 114H388C410 114 412 150 430 150H470C490 150 492 126 520 126H600C620 126 622 150 640 150"/>
+    </g>
+  </svg>
+  <div class="names">
+    <div><b><span class="ln"></span>E</b><span>expression、CC11。音量。一つ一つの音の形と、音の開け閉め</span></div>
+    <div><b><span class="ln m"></span>M</b><span>modulation、CC1。ダイナミックレイヤー。音色と一緒に動く大きな流れ</span></div>
+    <div><b><span class="ln v"></span>V</b><span>vibrato、CC21。ビブラートの深さ</span></div>
+  </div>
+</div>
+
+<p>このマニュアルは2026年12月時点のプログラムをもとに書いています。画像はダークの画面を日本語で撮りました。画面は韓国語と英語でも表示でき、ライトの画面にも切り替えられます。</p>
+<div class="note">
+  <p>まだ制作中のプログラムです。カーブは音を聴きながら磨いていく作業が残っており、<a href="#libraries">ライブラリの測定</a>と<a href="#personal">マイスタイル</a>は、実際の製品や実際の作業ファイルではまだ試していません。</p>
+</div>
+
+<!-- ============================================================================================ -->
+<h2 id="quick">クイックスタート</h2>
+<p>MIDIファイルを開き、設定を何も変えずに E、M、V を描いて保存するまでです。5つのステップです。</p>
+
+<h3>準備</h3>
+<ol>
+  <li><a href="https://docs.astral.sh/uv/">uv</a> をインストールします。必要なのはこれだけです。Python などは、最初の実行時に uv が取得します。</li>
+  <li><code>string</code> フォルダで <code>run.bat</code> を実行します（macOS と Linux では <code>./run.sh</code>）。ブラウザに画面が開きます。</li>
+</ol>
+
+<h3>開いて、描いて、聴いて、保存する</h3>
+<figure class="frames wide" data-seconds="4">
+  <div class="stage">
+    <img data-shot="qs-1" alt="ファイルを開く前の画面。左上の「開く」ボタンに印が付いている">
+    <img data-shot="qs-2" alt="ファイルを開いた画面。5つのトラックが表示され、Renderボタンに印が付いている">
+    <img data-shot="qs-3" alt="Renderした後の画面。下の領域にカーブが描かれ、再生ボタンに印が付いている">
+    <img data-shot="qs-4" alt="再生中の画面。縦の線が曲の中ほどにある">
+    <img data-shot="qs-5" alt="保存した後の画面。メッセージ行に保存したファイルのパスが出ている">
+  </div>
+  <ol class="said">
+    <li><strong>開く。</strong><span class="key">開く</span>を押すか、MIDIファイルをウィンドウにドロップします。</li>
+    <li><strong>描く。</strong>弦楽トラックが上に並びます。何も変えずに <span class="key">Render</span> を押します。</li>
+    <li><strong>見る。</strong>下の領域にカーブが描かれました。いちばん上の行が E、次が M、その次が V です。トラックの上端の色の帯は、そのトラックがその時々に受け持つ役割です。</li>
+    <li><strong>聴く。</strong><span class="key">▶</span>（または <kbd>Space</kbd>）で再生します。<span class="key">with CC</span> を切り替えると、カーブを適用した音と適用しない音を聴き比べられます。</li>
+    <li><strong>保存する。</strong><span class="key">Save</span> を押すと <code>曲名_emo.mid</code> ができます。元のファイルは変わりません。</li>
+  </ol>
+</figure>
+
+<p>保存したファイルをDAWに読み込むと、トラックごとに CC11（E）、CC1（M）、CC21（V）のカーブが入っています。お使いの音源が別の番号を受け取る場合は、<a href="#cc">CC番号</a>を変えてから保存します。</p>
+
+<div class="note plain">
+  <p><strong>何も変えないときの設定</strong></p>
+  <ul>
+    <li>弦楽器と判断されたトラックはすべてオンで、トラックごとに E、M、V をすべて描きます。</li>
+    <li>強さは E·M も V も <code>normal</code> です。</li>
+    <li>ソロ強調は 0 です（ソロとセクションを同じように描きます）。</li>
+    <li>ライブラリは <code>generic</code> です（特定の製品に合わせません）。</li>
+  </ul>
+</div>
+<p>結果がしっくりこないときは、まず<a href="#strength">強さ</a>を変えてもう一度 Render してみてください。ビブラートだけが強すぎるなら、V の強さだけを下げます。</p>
+
+<!-- ============================================================================================ -->
+<h2 id="window">画面のあらまし</h2>
+<figure class="wide">
+  <div class="stage"><img data-shot="window" alt="画面全体。上部のバー、メッセージ行、トラック領域、E/M/Vビュー領域に番号が付いている"></div>
+</figure>
+<ol class="marks">
+  <li><strong>上部のバー。</strong>ファイル、設定、Render、再生、保存。ウィンドウが狭いと複数の行に折り返します。</li>
+  <li><strong>メッセージ行。</strong>いま行ったことの結果と、エラーを知らせます。</li>
+  <li><strong>トラック領域。</strong>トラックごとに1行です。左にそのトラックの設定、右に音符とカーブが見えます。いちばん上は小節番号の入ったルーラーです。</li>
+  <li><strong>E/M/V ビュー領域。</strong>カーブを大きく見るところです。行ごとに、見るトラックと属性を選びます。</li>
+</ol>
+<p>2つの領域の間の線をドラッグすると、上下の高さが変わります。横方向は <kbd>Ctrl</kbd>+ホイールで拡大、<kbd>Shift</kbd>+ホイールで移動します。</p>
+
+<h3>上部のバー</h3>
+<figure class="wide">
+  <div class="stage"><img data-shot="bar" alt="上部のバー。9つのまとまりに番号が付いている"></div>
+  <figcaption>番号を入れるために行の間を広げて撮った画像です。実際はもっと詰まっています。</figcaption>
+</figure>
+<ol class="marks">
+  <li><strong>ファイル。</strong><span class="key">開く</span>と、開いているファイルの名前。</li>
+  <li><strong>トラック管理、CC番号。</strong>作業から外すトラックを選び（<a href="#tracks">トラック</a>）、E、M、V を何番のCCに書くかを決めます（<a href="#cc">CC番号</a>）。</li>
+  <li><strong>強さ、ソロ強調、Render。</strong>E·M の強さと V の強さ（<a href="#strength">強さ</a>）、ソロ強調のスライダー（<a href="#solo">ソロとセクション</a>）、そしてカーブを描く <span class="key">Render</span>。</li>
+  <li><strong>ライブラリ。</strong>音源製品を追加して測定します（<a href="#libraries">ライブラリの測定</a>）。</li>
+  <li><strong>マイスタイル。</strong>自分の作業ファイルから学んだスタイルで描きます（<a href="#personal">マイスタイル</a>）。</li>
+  <li><strong>再生。</strong>再生と先頭へ戻る、現在位置、with CC、音量、音色（<a href="#listen">聴く</a>）。</li>
+  <li><strong>保存。</strong>ファイル名、フォルダ、incremental、<span class="key">Save</span>（<a href="#save">保存</a>）。</li>
+  <li><strong>言語、ヒント、表示、拡大。</strong>（<a href="#settings">言語、ヒント、表示</a>）</li>
+  <li><strong>タイトルと GitHub。</strong>アイコンを押すと、このプログラムのリポジトリが新しいタブで開きます。</li>
+</ol>
+
+<!-- ============================================================================================ -->
+<h2 id="emv">E、M、V</h2>
+<p>プログラムが描くのは、3種類のコントローラーのカーブです。</p>
+<div class="scroll"><table>
+  <tr><th></th><th>名前</th><th>書き込むCC</th><th>はたらき</th><th>画面では</th></tr>
+  <tr><td><strong>E</strong></td><td>expression</td><td>CC11</td><td>音量</td><td><span class="ln"></span>太線</td></tr>
+  <tr><td><strong>M</strong></td><td>modulation</td><td>CC1</td><td>演奏されるダイナミックレイヤー。音色も一緒に変わります</td><td><span class="ln m"></span>細線</td></tr>
+  <tr><td><strong>V</strong></td><td>vibrato</td><td>CC21</td><td>ビブラートの深さ</td><td><span class="ln v"></span>点線</td></tr>
+</table></div>
+
+<h3>M は大きな流れ、E はその中の細部</h3>
+<p>プログラムはトラックごとに強弱のカーブを1本計算し、E と M の使い方に応じて分けて書き込みます。</p>
+<ul>
+  <li><strong>E と M を両方使うとき。</strong>ゆっくり動く大きな流れは M に、一つ一つの音の形、弓の返し、音の開け閉めは E に書きます。</li>
+  <li><strong>片方だけ使うとき。</strong>計算したカーブ全体をその片方に書きます。E でも M でも同じカーブです。コントロール1つでダイナミクスを扱う音源に使います。</li>
+</ul>
+<figure class="frames wide" data-seconds="5">
+  <div class="stage">
+    <img data-shot="split-both" alt="トラック1の E、M、V のカーブ。E は細かく動き、M はなだらか">
+    <img data-shot="split-e-only" alt="M を使わずに描き直したトラック1。E のカーブが大きな流れまで含み、M の行は空になっている">
+  </div>
+  <ol class="said plain">
+    <li><strong>E と M を両方使うとき。</strong>上から E、M、V。E は細かく動き、M はなだらかです。</li>
+    <li><strong>E だけ使うとき。</strong>同じトラックで M の use をオフにして Render し直したものです。E が大きな流れまで含み、M は空です。</li>
+  </ol>
+</figure>
+<p>どちらが合うかは、お使いの音源によります。いくつかの方法で描いて、聴いて選んでください。プログラムは特定の製品を前提にしていません。</p>
+
+<!-- ============================================================================================ -->
+<h2 id="tracks">トラック</h2>
+<figure class="wide">
+  <div class="stage"><img data-shot="track-row" alt="トラックの行1つ。10か所に番号が付いている"></div>
+</figure>
+<ol class="marks">
+  <li><strong>番号と色。</strong>このトラックのカーブは、どこでもこの色で描かれます。</li>
+  <li><strong>名前。</strong>ファイルに書かれているトラック名。</li>
+  <li><strong>楽器。</strong>1st Violin、2nd Violin、Viola、Cello、Contrabass のいずれか。名前から読み取り、名前で分からなければプログラム番号と音域から推定します。推定したものは斜体で表示されるので、合っているか確かめてください。楽器は音域と声部の役割を決める基準になり、ビブラートの深さも楽器ごとに違います。</li>
+  <li><strong>ソロ/セクション。</strong>1人で弾くトラックか、複数人で弾くトラックか。押すと切り替わります（<a href="#solo">ソロとセクション</a>）。</li>
+  <li><strong>on。</strong>オフにすると、このトラックは計算と再生から外れ、元のまま保存されます。</li>
+  <li><strong>use E、M、V。</strong>次の Render で描く属性。</li>
+  <li><strong>freeze E、M、V。</strong>オンにしておくと、Render してもそのカーブは変わりません。</li>
+  <li><strong>ライブラリ。</strong>このトラックのカーブをどの製品に合わせて書くか（<a href="#libraries">ライブラリの測定</a>）。</li>
+  <li><strong>役割の帯。</strong>Render がその時々に決めた役割が色で見えます。</li>
+  <li><strong>音符とカーブ。</strong>横棒が音符で、その上にこのトラックのカーブが小さく重ねて表示されます。</li>
+</ol>
+<p>ボタンを切り替えても、カーブはすぐには変わりません。<span class="key">Render</span> を押すと変わります。</p>
+
+<h3>全トラックをまとめて</h3>
+<figure>
+  <div class="stage"><img data-shot="all-tracks" alt="トラックの行の上にある「全トラック」の行"></div>
+</figure>
+<ol class="marks">
+  <li><strong>役割の色。</strong>旋律、副旋律、パッド、ベース。Render した後に表示されます。</li>
+  <li><strong>全トラックの use。</strong>オンのトラックすべてに適用します。たとえば M を押してオフにすると、すべてのトラックが E と V だけを描きます。</li>
+  <li><strong>全トラックの freeze。</strong></li>
+  <li><strong>全トラックのライブラリ。</strong></li>
+</ol>
+
+<h3>役割</h3>
+<p>Render はオンのトラックをまとめて見て、その時々に誰が旋律で誰が伴奏かを決めます。いちばん上の声部を旋律とみなすだけではなく、音がどれだけ多様に動くか、同じ音を繰り返していないか、楽器の高い音域かを見ます。そのため、チェロが旋律を受け持ちヴァイオリンが伴奏するところも見分けます。役割によって、カーブの立つ高さと動く幅が変わります。</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="roles" alt="4つのトラックの役割の帯。区間ごとに色が違う"></div>
+  <figcaption>各行の上端の帯が役割です。同じトラックでも、区間によって役割が変わります。</figcaption>
+</figure>
+
+<h3>弦楽器でないトラック、外したいトラック</h3>
+<p>名前がほかの楽器（flute、clarinet、piano など）のトラックと、ドラムチャンネルのトラックは、オフの状態で開きます。そのほかに弦楽器でないトラックがあれば on をオフにするか、<span class="key">トラック管理</span>で表示からも外します。</p>
+<figure>
+  <div class="stage"><img data-shot="manage" alt="トラック管理を押すと出る一覧。トラックごとにチェックボックスがある"></div>
+  <figcaption>チェックを外すと、そのトラックは作業対象から外れます。保存ファイルには元のまま残ります。</figcaption>
+</figure>
+
+<h3>灰色の音符：音楽ではない音</h3>
+<p>キースイッチ、冒頭の0秒に位置合わせのために置いた低い音、楽器の音域外の音は、音楽ではないものとして計算と再生から外します。画面には灰色で細く表示されます。保存ファイルには元のまま残ります。</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="aside" alt="ヴァイオリンのトラックとチェロのトラック。冒頭と途中に灰色の短い音符がある"></div>
+  <figcaption>冒頭と4小節目の手前の小さな灰色の音符が、キースイッチと位置合わせ用の音です。ファイルを開くと、いくつ外したかをメッセージ行が知らせます。</figcaption>
+</figure>
+
+<h3>ファイルにすでにカーブがあるとき</h3>
+<p>ファイルに E、M、V の番号で書かれたカーブがすでにある場合、その属性は use も freeze もオンの状態で開きます。計算には入りますが、Render しても変わりません。描き直したいときは freeze をオフにします。開始値が1つあるだけのものは、カーブとはみなしません。</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="own-curve" alt="ヴィオラのトラックで freeze E がオンになっていて、下のビューにファイルにあったカーブが見える"></div>
+  <figcaption>トラック3（ヴィオラ）に expression のカーブが入っていたファイルです。freeze E がオンになり、メッセージ行がそのことを知らせます。</figcaption>
+</figure>
+
+<!-- ============================================================================================ -->
+<h2 id="render">Render</h2>
+<p><span class="key">Render</span> は、オンのトラックをまとめて見て、use がオンの属性を今の設定どおりに描き直します。同じファイルと同じ設定なら、いつでも同じカーブになります。20分を超える長い曲は数秒かかります。</p>
+
+<h3>use と freeze による Render のはたらき</h3>
+<figure>
+  <div class="stage"><img data-shot="use-freeze" alt="あるトラックのボタン。use は E と M がオンで V がオフ、freeze は E がオン"></div>
+  <figcaption>use は E と M がオン、V がオフです。freeze は E がオンです。</figcaption>
+</figure>
+<div class="scroll"><table>
+  <tr><th>use</th><th>freeze</th><th>Render した後、その属性は</th></tr>
+  <tr><td>オン</td><td>オフ</td><td>新しく描いたカーブになります。</td></tr>
+  <tr><td>オン</td><td>オン</td><td>そのままです。計算には入るので、ほかの属性やほかのトラックには影響します（たとえば M が計算に入っていれば、E は細部だけを受け持ちます）。</td></tr>
+  <tr><td>オフ</td><td>オン</td><td>そのままです。計算にも入りません。</td></tr>
+  <tr><td>オフ</td><td>オフ</td><td>消えます。</td></tr>
+</table></div>
+<p>上の画像のトラックを Render すると、M は描き直され、E はそのまま残り、V は消えます。オフのトラックと外したトラックには、Render は手を付けません。</p>
+<p>計算はオンのトラックどうしだけで行います。オフのトラックが何を弾いているかは見ません。</p>
+
+<!-- ============================================================================================ -->
+<h2 id="strength">強さ</h2>
+<p>強さは2つあります。それぞれ <code>subtle</code>、<code>mild</code>、<code>normal</code>、<code>aggressive</code>、<code>extreme</code> のいずれかを選び、最初はどちらも <code>normal</code> です。</p>
+<figure>
+  <div class="stage"><img data-shot="strength" alt="上部のバーの「強さ E·M」の選択、V の選択、ソロ強調のスライダー、Render ボタン"></div>
+</figure>
+<ul>
+  <li><strong>強さ E·M。</strong>強弱のカーブが中心からどれだけ遠くまで動くか。強くするほど、大きいところはより大きく、小さいところはより小さくなります。</li>
+  <li><strong>V。</strong>ビブラートをどれだけ深く描くか。E·M の強さとは別に決めます。</li>
+</ul>
+<p>2つを分けているのは、音源によって、強弱はちょうどよいのにビブラートだけが強すぎることがあるからです。そのときは V だけを下げます。</p>
+
+<h3>E·M の強さ</h3>
+<figure class="frames wide" data-seconds="2.4">
+  <div class="stage">
+    <img data-shot="strength-subtle" alt="強さ subtle で描いた E と M のカーブ">
+    <img data-shot="strength-mild" alt="強さ mild で描いた E と M のカーブ">
+    <img data-shot="strength-normal" alt="強さ normal で描いた E と M のカーブ">
+    <img data-shot="strength-aggressive" alt="強さ aggressive で描いた E と M のカーブ">
+    <img data-shot="strength-extreme" alt="強さ extreme で描いた E と M のカーブ">
+  </div>
+  <ol class="said plain">
+    <li><code>subtle</code></li>
+    <li><code>mild</code></li>
+    <li><code>normal</code></li>
+    <li><code>aggressive</code></li>
+    <li><code>extreme</code></li>
+  </ol>
+  <figcaption>同じトラックの E（上）と M（下）を5つの強さで描いたものです。</figcaption>
+</figure>
+
+<h3>V の強さ</h3>
+<figure class="frames wide" data-seconds="2.8">
+  <div class="stage">
+    <img data-shot="vibrato-subtle" alt="V の強さ subtle。V のカーブが低い">
+    <img data-shot="vibrato-normal" alt="V の強さ normal">
+    <img data-shot="vibrato-extreme" alt="V の強さ extreme。V のカーブが高い">
+  </div>
+  <ol class="said plain">
+    <li>V <code>subtle</code></li>
+    <li>V <code>normal</code></li>
+    <li>V <code>extreme</code></li>
+  </ol>
+  <figcaption>V の強さだけを変えました。いちばん下の V のカーブだけが変わり、E と M はそのままです。</figcaption>
+</figure>
+<p>ちょうどよい強さは製品によって違います。いくつかの強さで保存して、DAWで聴いてみるのがいちばん早い方法です。<a href="#command">コマンドで使う</a>と、5つの強さ、または25通りの組み合わせを一度に作れます。</p>
+
+<!-- ============================================================================================ -->
+<h2 id="solo">ソロとセクション</h2>
+<p>1人で弾く声部と複数人で弾く声部とでは、表現が違います。トラックごとにどちらなのかを決め、<strong>ソロ強調</strong>のスライダーでその違いをどれだけ付けるかを決めます。</p>
+<figure>
+  <div class="stage"><img data-shot="solo-section" alt="協奏曲のトラック。1番と2番はソロ、3番と4番はセクションになっている"></div>
+  <figcaption>2つのヴァイオリンのための協奏曲です。独奏ヴァイオリンの2つがソロ、合奏の声部がセクションです。</figcaption>
+</figure>
+<ul>
+  <li><strong>ソロ/セクションのボタン</strong>は、最初は名前と編成から推定してあります（Solo、Quartet はソロ、Violins、Celli、Strings はセクション、コントラバスがあるか楽器が多ければセクション）。違っていたら押して切り替えます。上のファイルでも、トラック1は名前がないためセクションと推定されていたので、ソロに直しました。</li>
+  <li><strong>ソロ強調が 0</strong>（最初の値）のときは、ソロとセクションを同じように描きます。ボタンは何も影響しません。</li>
+  <li><strong>上げるほど</strong>、ソロはより大きく動き、一つ一つの音の形がはっきりし、ビブラートが深くなります。セクションの中で弾くソロは一歩前に出て、ソロが弾いている間、セクションは少し下がります。</li>
+  <li><strong>全員がソロの曲</strong>（四重奏）は、全体がより豊かに表現します。<strong>セクションだけが弾いているところ</strong>は、スライダーを上げてもそのままです。</li>
+</ul>
+<figure class="frames wide" data-seconds="3.2">
+  <div class="stage">
+    <img data-shot="emphasis-0" alt="ソロ強調 0。ソロとセクションのカーブが同じように動く">
+    <img data-shot="emphasis-5" alt="ソロ強調 0.5。ソロのカーブが少し大きく動く">
+    <img data-shot="emphasis-10" alt="ソロ強調 1。ソロのカーブがセクションよりずっと大きく動き、ビブラートも深い">
+  </div>
+  <ol class="said plain">
+    <li>ソロ強調 <strong>0</strong></li>
+    <li>ソロ強調 <strong>0.5</strong></li>
+    <li>ソロ強調 <strong>1</strong></li>
+  </ol>
+  <figcaption>青い線が独奏ヴァイオリン（ソロ）、ピンクの線が合奏の第2ヴァイオリン（セクション）です。上から M、E、V。</figcaption>
+</figure>
+<p>ちょうどよい値は聴いて選びます。強さとは別に動く値で、次に開いたときも覚えています。</p>
+
+<!-- ============================================================================================ -->
+<h2 id="lanes">E/M/V ビュー</h2>
+<p>下の領域は、カーブを大きく見るところです。行を好きなだけ置き、行ごとに見るトラックと属性を選びます。ここで選ぶのは表示だけで、計算と保存には影響しません。</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="lanes" alt="ビューの行が2つ。左にトラックを選ぶボタンと属性を選ぶボタンがある"></div>
+</figure>
+<ol class="marks">
+  <li><strong>すべて。</strong>オンのときは、すべてのトラックのカーブが見えます。</li>
+  <li><strong>トラック番号。</strong>見るトラックを選びます。</li>
+  <li><strong>E、M、V。</strong>見る属性。複数を同時にオンにできます。<span class="ln"></span>E は太線、<span class="ln m"></span>M は細線、<span class="ln v"></span>V は点線です。</li>
+  <li><strong>−。</strong>この行を消します。</li>
+  <li><strong>+ 行を追加。</strong>行を1つ増やします。</li>
+</ol>
+
+<h3>トラックを選ぶ</h3>
+<figure class="frames wide" data-seconds="3.2">
+  <div class="stage">
+    <img data-shot="lane-pick-1" alt="「すべて」がオンで、5つのトラックのカーブがすべて見える">
+    <img data-shot="lane-pick-2" alt="1 を押した。「すべて」がオフになり、トラック1のカーブだけが見える">
+    <img data-shot="lane-pick-3" alt="4 も押した。トラック1とトラック4のカーブが見える">
+  </div>
+  <ol class="said">
+    <li><span class="key">すべて</span>がオンのときは、すべてのトラックが見えます。</li>
+    <li>番号を押すと<span class="key">すべて</span>がオフになり、そのトラックだけが見えます（前に選んでおいたトラックがあれば、それらも一緒に）。</li>
+    <li>さらに番号を押すと、そのトラックが加わります。オンの番号をもう一度押すと外れます。</li>
+  </ol>
+</figure>
+<p>計算から外れているもの（オフのトラック、use をオフにした属性）は薄く表示されます。カーブにマウスを重ねると、どのトラックの何なのかと、その位置の値が出ます。</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="lane-readout" alt="カーブにマウスを重ねると、トラック名と属性、値が出る"></div>
+</figure>
+
+<!-- ============================================================================================ -->
+<h2 id="listen">聴く</h2>
+<figure>
+  <div class="stage"><img data-shot="playing" alt="再生ボタン、先頭へ戻るボタン、時刻、with CC、音量、音色の選択"></div>
+</figure>
+<ul>
+  <li><span class="key">▶</span> または <kbd>Space</kbd>：再生と一時停止。<span class="key">■</span>：先頭へ。</li>
+  <li><strong>ルーラー</strong>（小節番号の入った行）を押すと、その位置へ移動します。</li>
+  <li><strong>with CC</strong>：オフにすると、カーブを適用しない音になります。再生中にも切り替えられるので、カーブが何をしているのかをすぐに聴き比べられます。</li>
+  <li><strong>音量</strong>：試聴の音量です。保存されるファイルとは関係ありません。</li>
+  <li>オンのトラックだけが鳴ります。</li>
+</ul>
+
+<h3>2つの音色</h3>
+<div class="scroll"><table>
+  <tr><th>音色</th><th>何か</th><th>知っておくこと</th></tr>
+  <tr><td><strong>内蔵シンセ</strong></td><td>プログラムが作るノコギリ波の音</td><td>E は音量、M は明るさと少しの音量、V は揺れの深さとして聞こえます。</td></tr>
+  <tr><td><strong>MuseScore</strong></td><td>MuseScore のサウンドフォント（MuseScore_General）の弦楽サンプル。プログラムに含まれています</td><td>ソロのトラックは独奏楽器、セクションのトラックはその楽器の合奏の音色で鳴ります。初めて選ぶときに40MBを読み込み、初めて再生するときに少し待ちます。</td></tr>
+</table></div>
+<div class="note plain">
+  <p><strong>MuseScore の音色では、カーブは別の番号に入ります。</strong>このサウンドフォントでは CC1 がビブラートなので、3つのカーブを保存時の番号のままではなく、同じはたらきをするコントロールに置き換えて鳴らします。E は CC11（音量）、M は CC2（ダイナミクス：音量と明るさ）、V は CC1（ビブラート）です。</p>
+  <p>保存されるファイルのCC番号は変わりません。そのため、保存したMIDIを MuseScore でそのまま再生すると、M がビブラートとして聞こえ、試聴とは違って聞こえます。</p>
+</div>
+<p>試聴は、カーブがどう動くかを確かめるためのものです。実際の音は、お使いの音源で確かめてください。</p>
+
+<!-- ============================================================================================ -->
+<h2 id="save">保存</h2>
+<figure>
+  <div class="stage"><img data-shot="saving" alt="ファイル名の欄、フォルダの欄、incremental のチェック、Save ボタン"></div>
+</figure>
+<ul>
+  <li><strong>ファイル名。</strong>最初は元の名前に <code>_emo</code> を付けた名前です（<code>曲.mid</code> → <code>曲_emo.mid</code>）。</li>
+  <li><strong>フォルダ。</strong>保存先のフォルダをフルパスで書きます。</li>
+  <li><strong>incremental。</strong>オンにすると、保存のたびに <code>_001</code>、<code>_002</code> … と新しいファイルを作り、前のものを残します。フォルダにすでにある番号は飛ばします。オフのときは、書かれた名前のファイルに上書きします。</li>
+  <li><strong>元のファイルには上書きしません。</strong>元のファイルと同じ名前では保存されません。</li>
+</ul>
+<p>このプログラムが保存したファイルをもう一度開いたときは、<code>_emo</code> を重ねて付けずに、番号を続けます。<code>曲_emo.mid</code> を開くと <code>曲_emo_001.mid</code>、<code>曲_emo_001.mid</code> を開くと <code>曲_emo_002.mid</code> が保存名になります。</p>
+<h3>保存ファイルに入るもの</h3>
+<ul>
+  <li>すべてのトラックが入ります。音符やそのほかの内容は元のままです。</li>
+  <li>オンのトラックは、いま画面にあるカーブで保存されます。</li>
+  <li>オフのトラックと外したトラックは、元のまま保存されます。前に Render したカーブがあっても入りません。</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="cc">CC番号</h2>
+<figure>
+  <div class="stage"><img data-shot="numbers" alt="トラック管理のボタンと、E、M、V のCC番号の欄"></div>
+</figure>
+<p>E は 11、M は 1、V は 21 に書くことになっています。お使いの音源が別の番号を受け取る場合は、この欄の数字を変えます。0 から 119 まで使え、3つは互いに違っていなければなりません。</p>
+<ul>
+  <li>番号を変えると、描いてあるカーブは新しい番号に移ります。Render し直す必要はありません。</li>
+  <li>まだ Render していない属性は、ファイルの新しい番号に書かれていたものを表示します。それがカーブなら freeze がオンになります。</li>
+  <li>ボリューム（7）、パン（10）、サステインペダル（64）のように、ふつう別の用途に使う番号を入れると知らせますが、その番号で保存はされます。</li>
+  <li>ビブラートは、製品によって受け取る番号が違い、コントローラーで調節できない製品もあります。製品の説明書で確かめてください。</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="settings">言語、ヒント、表示</h2>
+<figure>
+  <div class="stage"><img data-shot="settings" alt="言語の選択、ヒントのチェック、ライトのボタン、縮小、全体、拡大のボタン"></div>
+</figure>
+<ul>
+  <li><strong>言語。</strong>韓国語、English、日本語。選んだものは次に開いたときもそのままです。一度も選んでいなければ、ブラウザの言語に従います。</li>
+  <li><strong>ヒント。</strong>ボタンや欄にマウスをしばらく重ねると、それが何なのかを吹き出しで知らせます。チェックを外すと出ません。</li>
+  <li><strong>ライト / ダーク。</strong>明るい画面と暗い画面を切り替えます。一度も選んでいなければ、OSの設定に従います。</li>
+  <li><strong>−、全体、+。</strong>横方向の縮小、曲全体の表示、横方向の拡大。<kbd>Ctrl</kbd>+ホイールでも拡大でき、<kbd>Shift</kbd>+ホイールで横に移動します。</li>
+</ul>
+<figure>
+  <div class="stage"><img data-shot="balloon" alt="Render ボタンにマウスを重ねると出たヒントの吹き出し"></div>
+  <figcaption>ヒントの吹き出し。このマニュアルにない細かい点も、吹き出しに書いてあります。</figcaption>
+</figure>
+<figure class="wide">
+  <div class="stage"><img data-shot="light" alt="明るい画面"></div>
+  <figcaption>明るい画面。トラックの色は、同じ順番のより濃い色に変わります。</figcaption>
+</figure>
+
+<!-- ============================================================================================ -->
+<h2 id="libraries">ライブラリの測定</h2>
+<div class="note"><p>この機能は、まだ実際の製品では試していません。作った偽の録音だけで確かめました。</p></div>
+<p>音源製品ごとに、CCへの反応のしかたが違います。M を半分上げても音が少ししか変わらない製品もあれば、E がなだらかな製品もあります。製品を一度<strong>測定</strong>しておくと、Render はその製品で均等に聞こえるようにCCの値を置き換えて書きます。トラックごとに別のライブラリを使えます。</p>
+<p>最初は <code>generic</code> だけです。特定の製品ではない基本で、計算した値をそのまま書きます。</p>
+
+<h3>追加して測定する</h3>
+<ol class="steps">
+  <li>上部のバーの<span class="key">ライブラリ…</span>を押し、名前を書いて<span class="key">追加</span>します。
+    <figure><div class="stage"><img data-shot="library-1" alt="ライブラリのウィンドウ。generic が1つあり、下に新しいライブラリの名前を書く欄がある"></div></figure>
+  </li>
+  <li>測る楽器（ヴァイオリン、ヴィオラ、チェロ、コントラバス）を選び、<span class="key">測定用MIDIを作成</span>を押します。3分46秒のファイル（<code>probe-violin.mid</code>）が、そのライブラリのフォルダにできます。<span class="key">フォルダを開く</span>でそのフォルダを開きます。
+    <figure><div class="stage"><img data-shot="library-2" alt="Hall Strings を追加した後のウィンドウ。測定の3つの手順が書かれている"></div></figure>
+  </li>
+  <li>DAWでテンポを120にし、そのファイルをその製品の該当するパッチ（サステインかレガート）で演奏して、最初から最後までWAVに書き出します。ほかのCCとボリュームには触れません。44.1kHz か 48kHz で十分です。</li>
+  <li>WAVを同じフォルダに <code>probe-violin.wav</code> として入れ（名前が <code>probe-violin</code> で始まっていればかまいません）、<span class="key">測定</span>を押します。E が動かす音量、M が変える音量と明るさ、V の深さが表で出ます。</li>
+  <li>トラックの行のライブラリの選択で、そのライブラリを選びます。次の Render から適用されます。
+    <figure><div class="stage"><img data-shot="library-track" alt="トラックの行のライブラリの選択で Hall Strings が選ばれている"></div></figure>
+  </li>
+</ol>
+<ul>
+  <li>楽器をいくつか測るには、2〜4を楽器ごとに繰り返します。測っていない楽器には、測った楽器の平均を使います。</li>
+  <li>表で「反応なし」と出たCCは、そのパッチが受け取っていないものです。そのCCは計算した値のまま書きます。</li>
+  <li>ほかの楽器の測定用MIDIを演奏した録音は、音の高さが違うので受け付けません。</li>
+  <li>測定していないライブラリを選んだトラックは <code>generic</code> と同じに書かれ、Render のときに知らせます。</li>
+  <li>画面の試聴は、ライブラリに関係なく同じ音です。ライブラリを選んだトラックの実際の音は、DAWで確かめてください。</li>
+</ul>
+
+<h3>削除と復元</h3>
+<figure><div class="stage"><img data-shot="library-3" alt="削除するときの2つの選択：測定データを残す、測定データとフォルダも削除する"></div></figure>
+<ul>
+  <li><strong>測定データは残します。</strong>一覧から消えるだけです。あとで追加するときに「データを残して削除したものを復元」で選ぶと、測定したものごと戻ります。</li>
+  <li><strong>測定データとフォルダも削除します。</strong>元に戻せません。</li>
+</ul>
+<p>そのライブラリを使っていたトラックは <code>generic</code> に戻ります。</p>
+
+<!-- ============================================================================================ -->
+<h2 id="personal">マイスタイル</h2>
+<div class="note"><p>この機能は、まだ人が実際に作業したファイルの集まりでは試していません。</p></div>
+<p>ふだん E、M、V のカーブを自分で描いたMIDIファイルがあれば、そこから自分の癖を学んで Render に反映できます。</p>
+<figure>
+  <div class="stage"><img data-shot="personal" alt="マイスタイルのチェック、種類の選択、スタイル学習（ルール）、スタイル学習（ニューラル）、素材フォルダのボタン"></div>
+</figure>
+<ol class="steps">
+  <li><span class="key">素材フォルダ</span>を押して開くフォルダに、自分のMIDIファイルを入れます。サブフォルダも読みます。弦楽トラックに、画面の E、M、V の番号で描いたカーブがなければなりません。気に入っている作業だけを入れてください。</li>
+  <li><span class="key">スタイル学習（ルール）</span>を押します。ファイルを読んで自分用の設定を作ります。役割ごとのカーブの立つ高さと動く幅、カーブの活発さ、E と M の分け方、ビブラートの深さと出る早さです。素材が少ないと、一般の値の近くにとどまります。</li>
+  <li><strong>マイスタイル</strong>にチェックを入れると、次の Render から適用されます。外すと一般のスタイルです。</li>
+  <li>素材が十分にあると（カーブ60分、ファイル5個から）、<span class="key">スタイル学習（ニューラル）</span>が使えるようになります。押すと、基本のモデルを自分のカーブでさらに学習させた自分用のモデルを別に作ります。基本のモデルはそのままです。1分ほどかかり、初回は学習環境を取得するためにずっと長くかかります。</li>
+  <li>自分用のモデルができると、種類で<strong>ニューラル</strong>を選べます。<strong>ルール</strong>は2で測った数値だけを使い、ニューラルはそれに加えて自分のモデルが描いたカーブの形を使います。</li>
+</ol>
+<ul>
+  <li>自分用のモデルは、学習に使わず取り分けておいた自分のカーブで、基本のモデルより良くなったときだけ保存します。そうでなければ作らず、そのことを知らせます。</li>
+  <li>自分のカーブは、そのとき使った製品に合わせて描いたものなので、学んだスタイルにはその製品の特性も混ざっています。</li>
+  <li>素材ファイルのキースイッチなどの音は、ここでも計算から外します。</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="command">コマンドで使う</h2>
+<p>画面を開かずに、コマンド1行で同じことをします。まずトラックを見て、それから描きます。コマンドは <code>string</code> フォルダで実行し、<code>run.bat list 曲.mid</code> のように <code>run.bat</code> の後ろに書いても同じです。</p>
+
+<h3>1. トラックを見る</h3>
+<pre><code>uv run string-emotizer list 曲.mid</code></pre>
+<pre><code>曲.mid: 5 tracks with notes, 6:33.5
+# name     instrument player notes E (CC11) M (CC1) V (CC21) string?
+1 clarinet Viola ?    solo     843 -        -       -        no
+2 violinI  1st Violin solo     874 -        -       -        yes
+3 violinII 2nd Violin solo     727 -        -       -        yes
+4 viola    Viola      solo     613 -        -       -        yes
+5 cello    Cello      solo     584 -        -       -        yes</code></pre>
+<p>プログラムが各トラックを何とみなしているかが出ます。結果はこれに左右されるので、違っているところは render で直します。</p>
+<ul>
+  <li><code>#</code>：トラック番号。render ではこの番号でトラックを指します。</li>
+  <li><code>instrument</code>：推定した楽器。<code>?</code> が付いていれば、名前から読み取れずに推定したものです。</li>
+  <li><code>player</code>：ソロかセクションか。</li>
+  <li><code>notes</code>：音符の数。<code>32 +4</code> なら、音楽の音が32個、計算から外す音が4個です。</li>
+  <li><code>E</code>、<code>M</code>、<code>V</code>：ファイルにすでにあるカーブ（<code>curve</code>）、開始値1つ（<code>value</code>）、なし（<code>-</code>）。</li>
+  <li><code>string?</code>：弦楽トラックとみなすかどうか。<code>no</code> のトラックは <code>all</code> に入りません。</li>
+</ul>
+
+<h3>2. 描く</h3>
+<pre><code>uv run string-emotizer render 曲.mid all:EMV
+<span class="what">    弦楽トラックすべての E、M、V を描いて、曲_emo.mid を元のファイルの隣に書きます</span>
+
+uv run string-emotizer render 曲.mid 1:EV 2:EM 3:V aggressive
+<span class="what">    1番の E と V、2番の E と M、3番の V だけを描きます。強さは E·M·V とも aggressive</span>
+
+uv run string-emotizer render 曲.mid all:EMV --em aggressive --v subtle
+<span class="what">    E·M は aggressive、ビブラートは subtle と、別々に決めます</span>
+
+uv run string-emotizer render 曲.mid all:EMV --inst 5=vc --solo 2 --section 3,4,5 --emphasis 0.5
+<span class="what">    楽器とソロ/セクションを自分で決め、ソロ強調 0.5 で描きます</span></code></pre>
+<p>終わると、何で描いたかを知らせます。</p>
+<pre><code>wrote 曲_emo.mid  (E and M aggressive, V subtle; solo emphasis 0)
+  2  violinI, 1st Violin, solo, generic:  E (CC11): 6519 events, M (CC1): 2798 events, V (CC21): 7956 events</code></pre>
+
+<h3>結果を変えるもの</h3>
+<p>画面で決められることは、コマンドでもすべて決められます。</p>
+<div class="scroll"><table class="named">
+  <tr><th>何を</th><th>コマンドでは</th><th>書かないと</th></tr>
+  <tr><td>描くトラックと属性</td><td><code>1:EV 2:EM</code> のようにトラック番号と属性。<code>all:EMV</code> は弦楽トラックすべて。一緒に書くと、番号で書いたトラックは書いたとおり（<code>all:EMV 3:V</code>）</td><td>書いたトラックだけを計算し、残りは元のまま</td></tr>
+  <tr><td>楽器</td><td><code>--inst 1=vn1,3=va</code>。<code>vn1</code> 第1ヴァイオリン、<code>vn2</code> 第2ヴァイオリン、<code>va</code> ヴィオラ、<code>vc</code> チェロ、<code>cb</code> コントラバス</td><td>名前から読み、なければ推定</td></tr>
+  <tr><td>ソロ/セクション</td><td><code>--solo 1,2</code>、<code>--section 3,4</code>。<code>--solo all</code> は描くトラックすべて</td><td>名前と編成から推定</td></tr>
+  <tr><td>ソロ強調</td><td><code>--emphasis 0.5</code>（0〜1）</td><td>0</td></tr>
+  <tr><td>強さ（E·M·V を一緒に）</td><td><code>aggressive</code> のようにそのまま書きます。<code>all</code> なら5つの強さのファイル（<code>曲_emo_subtle.mid</code> …）</td><td><code>normal</code></td></tr>
+  <tr><td>強さ（E·M と V を別々に）</td><td><code>--em aggressive --v subtle</code>。片方だけ書くと、もう片方は <code>normal</code>。<code>--v all</code> は5個（<code>曲_emo_v-subtle.mid</code> …）、<code>--em all</code> も5個（<code>曲_emo_em-subtle.mid</code> …）、<code>--em all --v all</code> は25個（<code>曲_emo_em-subtle_v-mild.mid</code> …）</td><td>どちらも <code>normal</code></td></tr>
+  <tr><td>freeze</td><td><code>--freeze 2:M,3:E</code>。計算には入れますが、ファイルにあった値を保ちます。<code>--freeze all:M</code> は描くトラックすべて</td><td>なし</td></tr>
+  <tr><td>CC番号</td><td><code>--cc E=11,M=1,V=21</code></td><td>11、1、21</td></tr>
+  <tr><td>ライブラリ</td><td><code>--library "Hall Strings"</code>（描くトラックすべて）または <code>--library "1=Hall Strings,3=Other"</code>（トラックごと）。画面で測定しておいたもの</td><td><code>generic</code></td></tr>
+  <tr><td>マイスタイル</td><td><code>--personal rule</code> または <code>--personal neural</code>。画面で学習しておいたもの</td><td>使わない</td></tr>
+  <tr><td>保存するファイル</td><td><code>-o 出力.mid</code></td><td>元のファイルの隣の <code>曲_emo.mid</code></td></tr>
+</table></div>
+<ul>
+  <li><strong>そのまま書いた強さと <code>--em</code>、<code>--v</code> は一緒に使えません。</strong><code>aggressive --v subtle</code> はビブラートについて2通りのことを言うことになるので、受け付けません。別々に決めるには <code>--em aggressive --v subtle</code> と書きます。</li>
+  <li>書かなかったトラックは元のまま残り、計算にも入りません。一緒に演奏する弦楽トラックは一緒に書くと、画面と同じ結果になります。</li>
+  <li>書いたトラックで書かなかった属性は計算から外れ、ファイルにもともとあった値はそのまま残します。書いた属性は、ファイルにカーブがあっても描き直します。</li>
+  <li>ライブラリの追加と測定、マイスタイルの学習は、画面で行います。</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="start">起動と終了、準備</h2>
+<pre><code>run.bat                 <span class="what">ブラウザに画面が開きます（ポート 5858）</span>
+run.bat 5860            <span class="what">別のポートで開きます</span>
+run.bat 曲.mid          <span class="what">そのファイルを開いた状態で開きます（ポートも一緒に：run.bat 曲.mid 5860）</span>
+
+kill.bat                <span class="what">動いているサーバーを、ポートに関係なくすべて探して終了します</span>
+kill.bat list           <span class="what">どのサーバーが動いているかだけを表示します</span>
+kill.bat 5860           <span class="what">そのポートのサーバーだけを終了します</span></code></pre>
+<p>macOS と Linux では、同じ名前の <code>./run.sh</code> と <code>./kill.sh</code> を同じように使います。</p>
+<ul>
+  <li><strong>必要なのは uv だけです。</strong>最初の実行時だけ、uv が Python とパッケージを取得します。uv がなければ、<code>run.bat</code> がインストールの方法を知らせます。</li>
+  <li><strong>MIDIファイルは、このコンピューターの外に出ません。</strong>プログラムはこのコンピューターの中だけで通じるアドレス（127.0.0.1）で動き、描画と保存にインターネットを使いません。</li>
+  <li><strong>終了するとき</strong>は、実行したウィンドウで <kbd>Ctrl</kbd>+<kbd>C</kbd> を押すか、ウィンドウが見つからなければ <code>kill.bat</code> を実行します。<code>kill.bat</code> は String Emotizer だけを終了します。</li>
+  <li><strong>プログラムを新しい版に替えた後</strong>は、サーバーをいったん終了して起動し直すと、変更が反映されます。</li>
+</ul>
+<h3>自分で作ったものの置き場所</h3>
+<p><code>string/user/</code> フォルダです。ライブラリの測定用MIDIと録音、測定結果は <code>user/libraries/名前/</code> に、マイスタイルの素材は <code>user/personal/material/</code> にあります。別の場所に置くには、環境変数 <code>STRING_EMOTIZER_HOME</code> にフォルダを書きます。</p>
+
+<!-- ============================================================================================ -->
+<h2 id="how">カーブの描かれ方</h2>
+<ul>
+  <li><strong>強弱（E と M）。</strong>作曲家が手で描いた弦楽のCCカーブ2,228本で学習した小さなニューラルネットワークが、声部ごとにカーブの形を描きます。合奏の分析が声部の役割と曲全体の起伏を決め、カーブの立つ高さと動く幅を与えます。</li>
+  <li><strong>ビブラート（V）。</strong>ルールで描きます。ルールの数値は、実際の弦楽演奏（1人ずつ別に録音した45本の録音）で測った値に合わせました。ごく短い音にはなく、音が始まってすぐに出てゆっくり深くなり、音の終わりで収まります。高い音域ほど広く、コントラバスは浅く、いちばん低い弦の開放弦の音にはありません。</li>
+  <li><strong>同じ入力なら同じ結果。</strong>描画に乱数は使いません。</li>
+</ul>
+<p>根拠と出典、測った値はリポジトリの <code>string/docs/render-research.md</code>（韓国語）に、含まれているもののライセンスは <code>string/docs/licenses.md</code> にあります。</p>
+<h3>まだ確かめていないこと</h3>
+<ul>
+  <li>カーブを耳で聴いて磨く作業が残っています。E と M の分け方、強さ、役割ごとの高さは最初の値です。</li>
+  <li>ビブラートの数値は、ソロの演奏で測ったものです。セクション用の製品に同じ数値が合うかは、聴いてみる必要があります。</li>
+  <li>ライブラリの測定とマイスタイルは、実際の製品や実際の作業ファイルではまだ試していません。</li>
+  <li>画面は Edge と Chrome でだけ確かめました。</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="trouble">困ったとき</h2>
+<div class="scroll"><table class="named">
+  <tr><th>こんなとき</th><th>こうします</th></tr>
+  <tr><td>Render を押したのにカーブが変わらない</td><td>その属性の freeze がオンになっていないか見ます。ファイルにカーブがあった属性は、freeze がオンの状態で開きます。描き直すには freeze をオフにします。</td></tr>
+  <tr><td>「計算するものがありません」と出る</td><td>オンのトラックに、use がオンの属性が1つもありません。トラックの on と use を確かめます。</td></tr>
+  <tr><td>トラックがオフの状態で開く</td><td>名前がほかの楽器か、ドラムチャンネルのトラックです。弦楽器で合っているなら、on をオンにして楽器を選びます。</td></tr>
+  <tr><td>楽器やソロ/セクションが違っている</td><td>トラックの行で変えます。推定した楽器は斜体で表示されます。</td></tr>
+  <tr><td>DAWでビブラートが強すぎる</td><td>V の強さを下げて Render し直します。それでもおかしければ、その製品が V のCC番号を別の用途で受け取っていないか、<a href="#cc">CC番号</a>を確かめます。</td></tr>
+  <tr><td>DAWで何も変わらない</td><td>その製品が受け取るCC番号が 11、1、21 ではないのかもしれません。番号を変えて保存し直します。</td></tr>
+  <tr><td>音が出ない</td><td>トラックがオンか、音量のスライダーが下がっていないか、ブラウザのタブがミュートになっていないかを見ます。MuseScore の音色は、最初に準備の時間があります。</td></tr>
+  <tr><td>保存したファイルを MuseScore で再生すると、試聴と違う</td><td>MuseScore のサウンドフォントでは CC1 がビブラートです。<a href="#listen">聴く</a>の説明を見てください。</td></tr>
+  <tr><td>画面が開かない、またはポートが使えないと言われる</td><td><code>run.bat 5860</code> のように別のポートで開きます。前に起動したサーバーが残っていれば、<code>kill.bat list</code> で確かめて <code>kill.bat</code> で終了します。</td></tr>
+  <tr><td>プログラムを替えたのに変わらない</td><td>サーバーを終了して起動し直し、ブラウザで再読み込みします。</td></tr>
+</table></div>
+
+<footer>
+  <p>String Emotizer · <a href="https://github.com/incheol-kim/emotizer/tree/main/string">github.com/incheol-kim/emotizer</a> · MIT License</p>
+  <p>Directed by incheol-kim, coded with Claude Code.</p>
+</footer>
+

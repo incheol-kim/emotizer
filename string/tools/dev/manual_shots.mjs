@@ -1,6 +1,6 @@
 // Takes the pictures of the manual (docs/manual.html) from the page itself, in a headless browser.
 //
-//   node tools/dev/manual_shots.mjs <url of a server> <url of a server without a file> [--out=../temp/manual-shots] [--work=../temp/manual-work]
+//   node tools/dev/manual_shots.mjs <url of a server> <url of a server without a file> [--lang=ko|en|ja] [--out=../temp/manual-shots/<lang>] [--work=../temp/manual-work]
 //
 // Two servers are wanted, both with a user folder of their own (STRING_EMOTIZER_HOME, so that the
 // owner's data is not touched): any one (the pieces are opened by their paths), and one that was
@@ -28,7 +28,8 @@ if (!withFile || !empty) {
   process.exit(2);
 }
 const here = path.dirname(fileURLToPath(import.meta.url));
-const out = path.resolve(option('out', path.join(here, '../../../temp/manual-shots')));
+const lang = option('lang', 'ko');  // the language the page speaks in the pictures: ko, en or ja
+const out = path.resolve(option('out', path.join(here, '../../../temp/manual-shots', lang)));
 const work = path.resolve(option('work', path.join(here, '../../../temp/manual-work')));
 const samples = path.resolve(here, '../../samples');
 const SHOWN_FOLDER = 'C:\\Music\\strings';  // the save folder as the pictures show it (not this computer's)
@@ -97,12 +98,12 @@ const run = (expression) => page.evaluate(expression);
 const clear = () => run('__m.clear()');
 const settle = (seconds = 0.4) => page.pause(seconds);
 
-// The page as the pictures want it: Korean, dark, the marks at hand, the folder field not this computer's.
+// The page as the pictures want it: in the language asked for, dark, the marks at hand, the folder field not this computer's.
 async function prepare() {
   await run(`(window.__m = ${MARKS}, 1)`);
   await run(`(() => {
     const language = document.getElementById('language');
-    if (language.value !== 'ko') { language.value = 'ko'; language.dispatchEvent(new Event('change')); }
+    if (language.value !== ${JSON.stringify(lang)}) { language.value = ${JSON.stringify(lang)}; language.dispatchEvent(new Event('change')); }
     if (document.documentElement.dataset.theme !== 'dark') document.getElementById('theme').click();
   })()`);
   await showFolder();
@@ -114,14 +115,15 @@ async function open(file) {
   await showFolder();
   await settle(0.6);
 }
-// What the page says is emptied, the button pressed, and what it says then waited for.
-async function said(button, pattern) {
-  await run(`document.getElementById('message').textContent = ''`);
+// What the page says is emptied, the button pressed, and its word on how it went waited for (the
+// line is marked good or bad when the work is done, in whatever language it speaks).
+async function said(button) {
+  await run(`(() => { const m = document.getElementById('message'); m.textContent = ''; m.className = ''; })()`);
   await page.click(button);
-  await run(`(async () => { for (let i = 0; i < 150 && !${pattern}.test(document.getElementById('message').textContent); i++) await pause(0.1); })()`);
+  await run(`(async () => { for (let i = 0; i < 150 && !/good|bad/.test(document.getElementById('message').className); i++) await pause(0.1); })()`);
   await settle(0.3);
 }
-const render = () => said('#render', '/render했|계산할/');
+const render = () => said('#render');
 const choose = (id, value) => run(`(() => { const s = document.getElementById(${JSON.stringify(id)}); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change')); })()`);
 const setIntensity = (value) => choose('intensity', value);       // the strength of E and M
 const setVibrato = (value) => choose('intensity-v', value);       // and that of the vibrato
@@ -179,7 +181,7 @@ try {
   await clear();
   // saved for real into the work folder, shown as saved into the folder the pictures show
   await run(`document.getElementById('save-folder').value = ${JSON.stringify(work)}`);
-  await said('#save', '/저장했습니다/');
+  await said('#save');
   await run(`(() => { const m = document.getElementById('message'); m.textContent = m.textContent.split(${JSON.stringify(work)}).join(${JSON.stringify(SHOWN_FOLDER)}); })()`);
   await showFolder();
   await run(`__m.pointer('#save')`);
@@ -389,8 +391,8 @@ try {
   await page.click('#libraries');
   await settle(0.5);
   // (a library an earlier run of this script left is taken away with its data first)
-  while (await run(`[...document.querySelectorAll('#library-list button')].some((button) => /삭제/.test(button.textContent))`)) {
-    await run(`[...document.querySelectorAll('#library-list button')].find((button) => /삭제/.test(button.textContent)).click()`);
+  while (await run(`Boolean(document.querySelector('#library-list .library-row button:last-child'))`)) {
+    await run(`document.querySelector('#library-list .library-row button:last-child').click()`);
     await run(`document.querySelector('input[name="delete-kind"][value="delete"]').click()`);
     await page.click('#delete-do');
     await settle(0.6);
@@ -404,7 +406,7 @@ try {
   await settle(0.8);
   await run(`(() => { for (const id of ['measure-probe-said', 'library-message']) { const el = document.getElementById(id); el.textContent = el.textContent.replace(/[A-Za-z]:\\\\.*?(?=probe-)/, ${JSON.stringify(SHOWN_FOLDER.replace('strings', 'emotizer') + '\\libraries\\Hall Strings\\')}); } })()`);
   await shot('library-2', { selector: '#library-dialog', pad: 6 });
-  await run(`[...document.querySelectorAll('#library-list button')].find((button) => /삭제/.test(button.textContent)).click()`);
+  await run(`document.querySelector('#library-list .library-row button:last-child').click()`);
   await settle(0.4);
   await shot('library-3', { selector: '#library-delete', pad: 8 });
   await page.click('#delete-cancel');

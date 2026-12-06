@@ -10,10 +10,12 @@ command.
 - **M**, modulation, CC1: which dynamic layer the instrument plays, so the timbre changes with it.
 - **V**, vibrato, CC21.
 
-`string/docs/manual.html` (Korean, one file with its pictures inside) is the manual, from a quick
-start to every control. GitHub Pages serves this repository as it is (`.nojekyll`), so the manual
-is read at `https://incheol-kim.github.io/emotizer/string/docs/manual.html`, and `index.html` at
-the root sends a visitor of the site on to it; `string/README.md` (Korean) says how the program is used in short; `string/docs/render-research.md` says
+`string/docs/manual.html` (Korean), `manual.en.html` and `manual.ja.html` are the manual, each one
+file with its pictures inside, from a quick start to every control. GitHub Pages serves this
+repository as it is (`.nojekyll`), so the manual is read at
+`https://incheol-kim.github.io/emotizer/`, where `index.html` at the root sends a visitor on to
+the manual in the browser's language. The READMEs are in the three languages too (`README.md` is
+the Korean one, written first; `README.en.md`, `README.ja.md`); `string/README.md` (Korean) says how the program is used in short; `string/docs/render-research.md` says
 what the curves rest on and what was tried; `string/docs/licenses.md` says where everything that
 is shipped comes from.
 
@@ -87,8 +89,8 @@ uv run pytest                             the Python tests (about 550, 70 second
 node --test "web-tests/*.test.js"         the page's pure parts (Node is used for nothing else)
 node tools/dev/page_check.mjs "http://127.0.0.1:5861/?demo=render" --wait=3 --shot=<png> --eval="emotizer.S.doc.tracks.length" --click="#play" --key=Space
                                           the page in a headless Edge or Chrome: a picture, values, what the console complained of
-uv run python tools/dev/build_manual.py   docs/manual.html from docs/manual.src.html and the pictures (the head of the file says the
-                                          whole way: two test servers, tools/dev/manual_shots.mjs takes the pictures from the page)
+uv run python tools/dev/build_manual.py   the three manuals from docs/manual-source/ and the pictures (the head of the file says the
+                                          whole way: two test servers, tools/dev/manual_shots.mjs --lang=ko|en|ja takes the pictures)
 
 cd research                               the research environment (its own pyproject; PyTorch; uv makes it on first use)
 uv run python fetch_data.py               fetches MID-FiLD (MIT), the data the general model learned from
@@ -186,10 +188,13 @@ string/
 - What a module that has nothing to do with strings knows (MIDI in and out, the page's frame)
   stays free of string knowledge, so that it can be shared when a second emotizer comes.
 - Comments say what a thing is and why, in plain English.
-- **The manual is kept in step with the program.** `docs/manual.html` is made from
-  `docs/manual.src.html` (the words) and pictures taken from the page itself; when a control, a
-  command or a behaviour changes, change the source, take the pictures anew and build. A test
-  fails when the built file is not what the source says.
+- **The manual and the READMEs are kept in step with the program, in Korean, English and
+  Japanese.** The manuals are made from `docs/manual-source/` (`shell.html`, and the words in
+  `ko.html`, `en.html`, `ja.html`) and pictures taken from the page itself in each language;
+  when a control, a command or a behaviour changes, change the words in all three, take the
+  pictures anew and build. Tests fail when a built file is not what its source says, when the
+  three languages do not have the same blocks in the same order, when a manual calls a control
+  otherwise than the page does, and when the READMEs' outlines differ.
 
 ## How to work here
 

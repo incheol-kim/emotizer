@@ -1,0 +1,603 @@
+<!--
+The manual's words in English. tools/dev/build_manual.py puts them into shell.html (what all
+languages share) and the pictures into them. ko.html and ja.html say the same in Korean and
+Japanese: the three have the same elements in the same order (a test holds them to that), so a
+change here is a change there. The names of the page's controls are written as the page shows
+them in English (web/i18n.js).
+
+title: String Emotizer Manual
+description: The manual of the String Emotizer, which draws expression, modulation and vibrato curves onto the string tracks of a MIDI file
+contents: Contents
+back: Previous picture
+next: Next picture
+auto: Turn by itself
+stop: Stop
+-->
+<!-- nav -->
+  <a class="name" href="#top">String Emotizer Manual</a>
+  <ol>
+    <li class="first"><a href="#quick">Quick start</a></li>
+    <li class="part">The page</li>
+    <li><a href="#window">The page at a glance</a></li>
+    <li><a href="#emv">E, M, V</a></li>
+    <li><a href="#tracks">Tracks</a></li>
+    <li><a href="#render">Render</a></li>
+    <li><a href="#strength">Strength</a></li>
+    <li><a href="#solo">Solo and section</a></li>
+    <li><a href="#lanes">The E/M/V view</a></li>
+    <li><a href="#listen">Listening</a></li>
+    <li><a href="#save">Saving</a></li>
+    <li><a href="#cc">Controller numbers</a></li>
+    <li><a href="#settings">Language, tips, looks</a></li>
+    <li class="part">Fitting it closer</li>
+    <li><a href="#libraries">Measuring a library</a></li>
+    <li><a href="#personal">My style</a></li>
+    <li class="part">Besides</li>
+    <li><a href="#command">The command line</a></li>
+    <li><a href="#start">Starting, ending, setup</a></li>
+    <li><a href="#how">How the curves are drawn</a></li>
+    <li><a href="#trouble">When stuck</a></li>
+  </ol>
+<!-- main -->
+
+<h1>String Emotizer Manual</h1>
+<p class="lead">A program that draws expression, modulation and vibrato curves onto every string track of a MIDI file. You look, listen and save in the browser.</p>
+
+<div class="hero">
+  <svg viewBox="0 0 640 170" role="img" aria-label="Three curves: E drawn as a thick line, M as a thin line, V as a dotted line">
+    <g stroke="#262a33" stroke-width="1">
+      <path d="M0 42H640M0 85H640M0 128H640"/>
+      <path d="M80 0V170M160 0V170M240 0V170M320 0V170M400 0V170M480 0V170M560 0V170"/>
+    </g>
+    <g fill="none" stroke="#e0a458" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="1.6" d="M0 78C110 58 190 34 320 46S520 96 640 66"/>
+      <path stroke-width="3.6" d="M0 64C26 40 48 86 80 58S122 26 152 52 190 84 222 48 268 16 300 54 344 92 380 50 430 20 470 54 520 90 560 56 612 36 640 50"/>
+      <path stroke-width="2.6" stroke-dasharray="1 6" d="M0 150H38C58 150 60 122 88 122H150C170 122 172 150 190 150H230C250 150 252 114 285 114H388C410 114 412 150 430 150H470C490 150 492 126 520 126H600C620 126 622 150 640 150"/>
+    </g>
+  </svg>
+  <div class="names">
+    <div><b><span class="ln"></span>E</b><span>expression, CC11. Volume: the shape of each note, opening and closing the sound</span></div>
+    <div><b><span class="ln m"></span>M</b><span>modulation, CC1. The dynamic layer: the large flow, which moves the timbre with it</span></div>
+    <div><b><span class="ln v"></span>V</b><span>vibrato, CC21. The depth of the vibrato</span></div>
+  </div>
+</div>
+
+<p>This manual describes the program as it was in December 2026. The pictures were taken of the dark page in English. The page also speaks Korean and Japanese, and has a light look.</p>
+<div class="note">
+  <p>The program is still being made. The curves have yet to be refined by ear, and <a href="#libraries">measuring a library</a> and <a href="#personal">My style</a> have not been tried with real products and real working files.</p>
+</div>
+
+<!-- ============================================================================================ -->
+<h2 id="quick">Quick start</h2>
+<p>From opening a MIDI file to saving it with E, M and V drawn, with everything left as it is set. Five steps.</p>
+
+<h3>Before you begin</h3>
+<ol>
+  <li>Install <a href="https://docs.astral.sh/uv/">uv</a>. It is the only thing you need: uv fetches Python and the rest the first time the program runs.</li>
+  <li>In the <code>string</code> folder, run <code>run.bat</code> (<code>./run.sh</code> on macOS and Linux). The page opens in your browser.</li>
+</ol>
+
+<h3>Open, draw, listen, save</h3>
+<figure class="frames wide" data-seconds="4">
+  <div class="stage">
+    <img data-shot="qs-1" alt="The page before a file is opened. The Open button at the top left is marked">
+    <img data-shot="qs-2" alt="The page with a file open. Five tracks are shown and the Render button is marked">
+    <img data-shot="qs-3" alt="The page after a render. Curves are drawn in the lower part and the play button is marked">
+    <img data-shot="qs-4" alt="The page while playing. The upright line stands in the middle of the piece">
+    <img data-shot="qs-5" alt="The page after saving. The message line shows the path of the file that was saved">
+  </div>
+  <ol class="said">
+    <li><strong>Open.</strong> Press <span class="key">Open</span>, or drop a MIDI file onto the window.</li>
+    <li><strong>Draw.</strong> The string tracks are listed in the upper part. Change nothing and press <span class="key">Render</span>.</li>
+    <li><strong>Look.</strong> The curves are drawn in the lower part: the first row is E, the next M, the next V. The coloured band at the top of a track is the role it has at each moment.</li>
+    <li><strong>Listen.</strong> <span class="key">▶</span> (or <kbd>Space</kbd>) plays. Switch <span class="key">with CC</span> off and on to hear the sound without and with the curves.</li>
+    <li><strong>Save.</strong> <span class="key">Save</span> writes <code>name_emo.mid</code>. The file you opened is not changed.</li>
+  </ol>
+</figure>
+
+<p>Take the saved file into your DAW: every track carries curves on CC11 (E), CC1 (M) and CC21 (V). If your instrument listens to other numbers, change the <a href="#cc">controller numbers</a> before you save.</p>
+
+<div class="note plain">
+  <p><strong>What is set when you change nothing</strong></p>
+  <ul>
+    <li>Every track that is taken for a string instrument is on, and E, M and V are drawn for each.</li>
+    <li>Both strengths, of E·M and of V, are <code>normal</code>.</li>
+    <li>The solo emphasis is 0 (a solo player and a section are drawn alike).</li>
+    <li>The library is <code>generic</code> (not fitted to any product).</li>
+  </ul>
+</div>
+<p>If the result does not suit, change the <a href="#strength">strength</a> first and render again. If only the vibrato is too much, lower the strength of V alone.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="window">The page at a glance</h2>
+<figure class="wide">
+  <div class="stage"><img data-shot="window" alt="The whole page. The bar at the top, the message line, the tracks and the E/M/V view are numbered"></div>
+</figure>
+<ol class="marks">
+  <li><strong>The bar at the top.</strong> The file, the settings, Render, playing, saving. In a narrow window it runs on to further rows.</li>
+  <li><strong>The message line.</strong> How what you just did went, and what went wrong.</li>
+  <li><strong>The tracks.</strong> A row for each track: its settings on the left, its notes and curves on the right. The ruler with the bar numbers is at the top.</li>
+  <li><strong>The E/M/V view.</strong> Where the curves are seen large. For each row you choose the tracks and the attributes to show.</li>
+</ol>
+<p>Drag the line between the two parts to change their heights. Sideways, <kbd>Ctrl</kbd>+wheel zooms and <kbd>Shift</kbd>+wheel moves.</p>
+
+<h3>The bar at the top</h3>
+<figure class="wide">
+  <div class="stage"><img data-shot="bar" alt="The bar at the top, its nine groups numbered"></div>
+  <figcaption>The rows were pushed apart for this picture to make room for the numbers. They stand closer in the program.</figcaption>
+</figure>
+<ol class="marks">
+  <li><strong>The file.</strong> <span class="key">Open</span> and the name of the file that is open.</li>
+  <li><strong>Tracks, controller numbers.</strong> Take tracks out of the work (<a href="#tracks">Tracks</a>), and say which controllers E, M and V are written to (<a href="#cc">Controller numbers</a>).</li>
+  <li><strong>Strength, solo emphasis, Render.</strong> The strength of E·M and that of V (<a href="#strength">Strength</a>), the solo emphasis slider (<a href="#solo">Solo and section</a>), and <span class="key">Render</span>, which draws the curves.</li>
+  <li><strong>Libraries.</strong> Add and measure sample libraries (<a href="#libraries">Measuring a library</a>).</li>
+  <li><strong>My style.</strong> Draw in the style learned from your own files (<a href="#personal">My style</a>).</li>
+  <li><strong>Playing.</strong> Play and back to the start, where the playing is, with CC, the volume, the sound (<a href="#listen">Listening</a>).</li>
+  <li><strong>Saving.</strong> The file name, the folder, incremental, <span class="key">Save</span> (<a href="#save">Saving</a>).</li>
+  <li><strong>Language, tips, looks, zoom.</strong> (<a href="#settings">Language, tips, looks</a>)</li>
+  <li><strong>The title and GitHub.</strong> The mark opens the program's repository in a new tab.</li>
+</ol>
+
+<!-- ============================================================================================ -->
+<h2 id="emv">E, M, V</h2>
+<p>What the program draws is three controller curves.</p>
+<div class="scroll"><table>
+  <tr><th></th><th>Name</th><th>Written to</th><th>What it does</th><th>On the page</th></tr>
+  <tr><td><strong>E</strong></td><td>expression</td><td>CC11</td><td>Volume</td><td><span class="ln"></span>a thick line</td></tr>
+  <tr><td><strong>M</strong></td><td>modulation</td><td>CC1</td><td>The dynamic layer that is played. The timbre changes with it</td><td><span class="ln m"></span>a thin line</td></tr>
+  <tr><td><strong>V</strong></td><td>vibrato</td><td>CC21</td><td>The depth of the vibrato</td><td><span class="ln v"></span>a dotted line</td></tr>
+</table></div>
+
+<h3>M is the large flow, E the detail inside it</h3>
+<p>The program computes one dynamics curve for a track, and writes it according to which of E and M are in use.</p>
+<ul>
+  <li><strong>Both E and M in use.</strong> The slow, large movement goes to M; the shape of single notes, the changes of bow, opening and closing the sound go to E.</li>
+  <li><strong>One of them in use.</strong> The whole curve goes to that one. It is the same curve whether it is E or M. This is for instruments that have a single control for dynamics.</li>
+</ul>
+<figure class="frames wide" data-seconds="5">
+  <div class="stage">
+    <img data-shot="split-both" alt="The E, M and V curves of track 1. E moves in small steps, M is gentle">
+    <img data-shot="split-e-only" alt="Track 1 drawn again without M. The E curve holds the large flow too, and the M row is empty">
+  </div>
+  <ol class="said plain">
+    <li><strong>Both E and M in use.</strong> From the top: E, M, V. E moves in small steps, M is gentle.</li>
+    <li><strong>E alone.</strong> The same track with M switched out of use and rendered again. E holds the large flow too, and M is empty.</li>
+  </ol>
+</figure>
+<p>Which is right depends on the instrument you use. Render in several ways, listen, and choose. The program assumes no product.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="tracks">Tracks</h2>
+<figure class="wide">
+  <div class="stage"><img data-shot="track-row" alt="One track row, with ten places numbered"></div>
+</figure>
+<ol class="marks">
+  <li><strong>Number and colour.</strong> The track's curves are drawn in this colour everywhere.</li>
+  <li><strong>Name.</strong> The track's name as the file has it.</li>
+  <li><strong>Instrument.</strong> One of 1st Violin, 2nd Violin, Viola, Cello, Contrabass. It is read from the name; where the name does not say, it is guessed from the program number and the range. A guess is shown in slanted letters: check it. The instrument decides the range and the roles, and the depth of the vibrato differs by instrument too.</li>
+  <li><strong>Solo / Section.</strong> Whether one player plays the track, or several. Press to change it (<a href="#solo">Solo and section</a>).</li>
+  <li><strong>on.</strong> Switched off, the track takes no part in the computation or the playing, and is saved as it came.</li>
+  <li><strong>use E, M, V.</strong> The attributes the next render draws.</li>
+  <li><strong>freeze E, M, V.</strong> Switched on, a render leaves that curve as it is.</li>
+  <li><strong>Library.</strong> The product this track's curves are written for (<a href="#libraries">Measuring a library</a>).</li>
+  <li><strong>The band of roles.</strong> The role a render gave the track at each moment, as a colour.</li>
+  <li><strong>Notes and curves.</strong> The bars are the notes; the track's curves are drawn small over them.</li>
+</ol>
+<p>Changing a button does not change the curves at once. They change when you press <span class="key">Render</span>.</p>
+
+<h3>All tracks at once</h3>
+<figure>
+  <div class="stage"><img data-shot="all-tracks" alt="The All tracks line above the track rows"></div>
+</figure>
+<ol class="marks">
+  <li><strong>The colours of the roles.</strong> Melody, Second voice, Pad, Bass. They appear after a render.</li>
+  <li><strong>use, for all tracks.</strong> Applies to every track that is on. Switch M off here, for instance, and every track draws E and V only.</li>
+  <li><strong>freeze, for all tracks.</strong></li>
+  <li><strong>The library, for all tracks.</strong></li>
+</ol>
+
+<h3>Roles</h3>
+<p>A render looks at the tracks that are on together and decides, for every moment, who has the melody and who accompanies. It does not simply take the top voice for the melody: it looks at how varied a line's notes are, whether it repeats one note, whether it lies high on its instrument. So it also sees where the cello has the melody and the violins accompany. The role decides how high a curve stands and how far it moves.</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="roles" alt="The bands of roles of four tracks. The colour changes from stretch to stretch"></div>
+  <figcaption>The band at the top of each row is the role. One track has different roles in different stretches.</figcaption>
+</figure>
+
+<h3>Tracks that are no strings, tracks to leave out</h3>
+<p>A track named as another instrument (flute, clarinet, piano and so on) and a track on the drum channel are opened switched off. Switch off any other track that is no string instrument, or take it out of sight altogether with <span class="key">Tracks</span>.</p>
+<figure>
+  <div class="stage"><img data-shot="manage" alt="The list that Tracks opens, with a check box for each track"></div>
+  <figcaption>A track whose box is unchecked is taken out of the work. It stays in the saved file as it came.</figcaption>
+</figure>
+
+<h3>Grey notes: notes that are no music</h3>
+<p>Key switches, a low note put at the very beginning to hold the place, and notes outside the instrument's range are taken for no music and left out of the computation and the playing. The page shows them thin and grey. They stay in the saved file as they came.</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="aside" alt="A violin track and a cello track. Short grey notes stand at the beginning and in the middle"></div>
+  <figcaption>The small grey notes at the beginning and before bar 4 are key switches and a note that holds the place. When a file is opened, the message line says how many were left out.</figcaption>
+</figure>
+
+<h3>When the file already has curves</h3>
+<p>A curve the file already has on the number of E, M or V is opened with both use and freeze switched on for that attribute. It takes part in the computation, but a render does not change it. To draw it anew, switch its freeze off. A single starting value is not taken for a curve.</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="own-curve" alt="The viola track has freeze E switched on, and the view below shows the curve the file came with"></div>
+  <figcaption>A file whose track 3 (the viola) came with an expression curve. Its freeze E is on, and the message line says so.</figcaption>
+</figure>
+
+<!-- ============================================================================================ -->
+<h2 id="render">Render</h2>
+<p><span class="key">Render</span> looks at the tracks that are on together and draws the attributes in use anew, as things are set. The same file with the same settings always gives the same curves. A long piece (twenty minutes and more) takes a few seconds.</p>
+
+<h3>What a render does, by use and freeze</h3>
+<figure>
+  <div class="stage"><img data-shot="use-freeze" alt="The buttons of a track. Of use, E and M are on and V is off; of freeze, E is on"></div>
+  <figcaption>use: E and M are on, V is off. freeze: E is on.</figcaption>
+</figure>
+<div class="scroll"><table>
+  <tr><th>use</th><th>freeze</th><th>After a render, that attribute</th></tr>
+  <tr><td>on</td><td>off</td><td>has the newly drawn curve.</td></tr>
+  <tr><td>on</td><td>on</td><td>is as it was. It takes part in the computation, so it bears on the other attributes and tracks (with M in the computation, for instance, E takes only the detail).</td></tr>
+  <tr><td>off</td><td>on</td><td>is as it was, and takes no part in the computation.</td></tr>
+  <tr><td>off</td><td>off</td><td>is cleared.</td></tr>
+</table></div>
+<p>A render of the track in the picture above draws M anew, leaves E as it is, and clears V. Tracks that are switched off or taken out are not touched by a render.</p>
+<p>Only the tracks that are on are computed together. What a track that is off plays is not looked at.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="strength">Strength</h2>
+<p>There are two strengths. Each is one of <code>subtle</code>, <code>mild</code>, <code>normal</code>, <code>aggressive</code>, <code>extreme</code>, and both begin as <code>normal</code>.</p>
+<figure>
+  <div class="stage"><img data-shot="strength" alt="In the bar at the top: the choice of Strength E·M, the choice of V, the solo emphasis slider, the Render button"></div>
+</figure>
+<ul>
+  <li><strong>Strength E·M.</strong> How far the dynamics curve moves from its middle. The stronger, the louder the loud places and the softer the soft ones.</li>
+  <li><strong>V.</strong> How deep the vibrato is drawn. It is chosen apart from the strength of E·M.</li>
+</ul>
+<p>The two are apart because, on some instruments, the dynamics are right while the vibrato alone is too much. Then you lower V alone.</p>
+
+<h3>The strength of E·M</h3>
+<figure class="frames wide" data-seconds="2.4">
+  <div class="stage">
+    <img data-shot="strength-subtle" alt="The E and M curves drawn at the strength subtle">
+    <img data-shot="strength-mild" alt="The E and M curves drawn at the strength mild">
+    <img data-shot="strength-normal" alt="The E and M curves drawn at the strength normal">
+    <img data-shot="strength-aggressive" alt="The E and M curves drawn at the strength aggressive">
+    <img data-shot="strength-extreme" alt="The E and M curves drawn at the strength extreme">
+  </div>
+  <ol class="said plain">
+    <li><code>subtle</code></li>
+    <li><code>mild</code></li>
+    <li><code>normal</code></li>
+    <li><code>aggressive</code></li>
+    <li><code>extreme</code></li>
+  </ol>
+  <figcaption>E (above) and M (below) of one track, drawn at the five strengths.</figcaption>
+</figure>
+
+<h3>The strength of V</h3>
+<figure class="frames wide" data-seconds="2.8">
+  <div class="stage">
+    <img data-shot="vibrato-subtle" alt="The strength of V at subtle. The V curve is low">
+    <img data-shot="vibrato-normal" alt="The strength of V at normal">
+    <img data-shot="vibrato-extreme" alt="The strength of V at extreme. The V curve is high">
+  </div>
+  <ol class="said plain">
+    <li>V <code>subtle</code></li>
+    <li>V <code>normal</code></li>
+    <li>V <code>extreme</code></li>
+  </ol>
+  <figcaption>Only the strength of V was changed. Only the V curve at the bottom differs; E and M are as they were.</figcaption>
+</figure>
+<p>The right strength differs from product to product. The quickest way is to save at several strengths and listen in your DAW. <a href="#command">The command line</a> makes the five strengths, or the twenty-five pairs, in one go.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="solo">Solo and section</h2>
+<p>A part played by one player and a part played by several are not expressed alike. You say which each track is, and the <strong>Solo emphasis</strong> slider says how different the two are to be.</p>
+<figure>
+  <div class="stage"><img data-shot="solo-section" alt="The tracks of a concerto. Tracks 1 and 2 are marked Solo, tracks 3 and 4 Section"></div>
+  <figcaption>A concerto for two violins. The two solo violins are Solo, the parts of the orchestra Section.</figcaption>
+</figure>
+<ul>
+  <li><strong>The Solo / Section button</strong> begins as a guess from the names and the ensemble (Solo, Quartet: solo; Violins, Celli, Strings: section; with a contrabass or many instruments: sections). Press it where the guess is wrong. In the file above, track 1 has no name and was taken for a section; it was put right.</li>
+  <li><strong>At a solo emphasis of 0</strong> (where it begins), solo and section are drawn alike, and the buttons make no difference.</li>
+  <li><strong>The higher it is</strong>, the more a solo moves, the clearer the shape of each of its notes, the deeper its vibrato. A solo among sections also steps forward, and the sections give way a little while it plays.</li>
+  <li><strong>A piece of solo players only</strong> (a quartet) is expressed more as a whole. <strong>Where only sections play</strong>, nothing changes however high the slider is.</li>
+</ul>
+<figure class="frames wide" data-seconds="3.2">
+  <div class="stage">
+    <img data-shot="emphasis-0" alt="Solo emphasis 0. The curves of the solo and of the section move alike">
+    <img data-shot="emphasis-5" alt="Solo emphasis 0.5. The curve of the solo moves somewhat more">
+    <img data-shot="emphasis-10" alt="Solo emphasis 1. The curve of the solo moves much more than the section's, and its vibrato is deeper">
+  </div>
+  <ol class="said plain">
+    <li>Solo emphasis <strong>0</strong></li>
+    <li>Solo emphasis <strong>0.5</strong></li>
+    <li>Solo emphasis <strong>1</strong></li>
+  </ol>
+  <figcaption>The blue line is a solo violin (Solo), the pink line the second violins of the orchestra (Section). From the top: M, E, V.</figcaption>
+</figure>
+<p>Choose the value by ear. It is apart from the strength, and it is remembered the next time you open the page.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="lanes">The E/M/V view</h2>
+<p>The lower part is where the curves are seen large. Have as many rows as you like, and choose for each the tracks and the attributes to show. What you choose here is only what is seen: it changes nothing of the computation or of what is saved.</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="lanes" alt="Two view rows. On the left are the buttons that choose the tracks and the attributes"></div>
+</figure>
+<ol class="marks">
+  <li><strong>All.</strong> Switched on, the curves of every track are shown.</li>
+  <li><strong>The track numbers.</strong> Choose the tracks to show.</li>
+  <li><strong>E, M, V.</strong> The attributes to show; several can be on together. <span class="ln"></span>E is a thick line, <span class="ln m"></span>M a thin line, <span class="ln v"></span>V a dotted line.</li>
+  <li><strong>−.</strong> Removes the row.</li>
+  <li><strong>+ Add row.</strong> Adds a row.</li>
+</ol>
+
+<h3>Choosing tracks</h3>
+<figure class="frames wide" data-seconds="3.2">
+  <div class="stage">
+    <img data-shot="lane-pick-1" alt="All is on, and the curves of all five tracks are shown">
+    <img data-shot="lane-pick-2" alt="1 was pressed. All is off and only the curve of track 1 is shown">
+    <img data-shot="lane-pick-3" alt="4 was pressed too. The curves of tracks 1 and 4 are shown">
+  </div>
+  <ol class="said">
+    <li>With <span class="key">All</span> on, every track is shown.</li>
+    <li>Press a number: <span class="key">All</span> goes off and only that track is shown (with the tracks you had chosen before, if any).</li>
+    <li>Press another number and that track is added. Press a number that is on and it is taken away.</li>
+  </ol>
+</figure>
+<p>What takes no part in the computation (a track that is off, an attribute out of use) is drawn faint. Hold the mouse over a curve to see which track and attribute it is, and its value there.</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="lane-readout" alt="With the mouse over a curve, the track's name, the attribute and the value are shown"></div>
+</figure>
+
+<!-- ============================================================================================ -->
+<h2 id="listen">Listening</h2>
+<figure>
+  <div class="stage"><img data-shot="playing" alt="The play button, the button back to the start, the time, with CC, the volume, the choice of sound"></div>
+</figure>
+<ul>
+  <li><span class="key">▶</span> or <kbd>Space</kbd>: play and pause. <span class="key">■</span>: back to the start.</li>
+  <li>Press <strong>the ruler</strong> (the line with the bar numbers) to move there.</li>
+  <li><strong>with CC</strong>: switched off, you hear the sound without the curves. It can be switched while playing, so you hear at once what the curves do.</li>
+  <li><strong>Volume</strong>: the volume of this preview. It has nothing to do with the file that is saved.</li>
+  <li>Only tracks that are on sound.</li>
+</ul>
+
+<h3>Two sounds</h3>
+<div class="scroll"><table>
+  <tr><th>Sound</th><th>What it is</th><th>To know</th></tr>
+  <tr><td><strong>Built-in synth</strong></td><td>A sawtooth sound the program makes</td><td>E is heard as volume, M as brightness and a little volume, V as the depth of the wavering.</td></tr>
+  <tr><td><strong>MuseScore</strong></td><td>The string samples of MuseScore's SoundFont (MuseScore_General), which comes with the program</td><td>A solo track sounds as the solo instrument, a section track as that instrument's ensemble. Choosing it for the first time reads 40 MB, and the first playing waits a moment.</td></tr>
+</table></div>
+<div class="note plain">
+  <p><strong>With the MuseScore sound, the curves go to other numbers.</strong> In that SoundFont CC1 is the vibrato, so the three curves are not sent on the numbers they are saved with but to the controls that do the same there: E to CC11 (volume), M to CC2 (dynamics: volume and brightness), V to CC1 (vibrato).</p>
+  <p>The controller numbers of the saved file are not changed. So a saved MIDI file played in MuseScore as it is lets M be heard as vibrato, unlike the preview.</p>
+</div>
+<p>The preview is for seeing how the curves move. The real sound has to be checked on the instrument you use.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="save">Saving</h2>
+<figure>
+  <div class="stage"><img data-shot="saving" alt="The file name, the folder, the incremental check box, the Save button"></div>
+</figure>
+<ul>
+  <li><strong>The file name.</strong> It begins as the source's name with <code>_emo</code> (<code>song.mid</code> → <code>song_emo.mid</code>).</li>
+  <li><strong>The folder.</strong> Where to save, as a whole path.</li>
+  <li><strong>incremental.</strong> Switched on, every save makes a new file, <code>_001</code>, <code>_002</code> …, and keeps the earlier ones. Numbers that are already in the folder are passed over. Switched off, the file of the name written is written over.</li>
+  <li><strong>The source is never written over.</strong> Nothing is saved under the name of the file you opened.</li>
+</ul>
+<p>A file the program itself saved, opened again, does not get a second <code>_emo</code>: it goes on in its row of numbers. Open <code>song_emo.mid</code> and the save name is <code>song_emo_001.mid</code>; open <code>song_emo_001.mid</code> and it is <code>song_emo_002.mid</code>.</p>
+<h3>What is in the saved file</h3>
+<ul>
+  <li>Every track is in it. The notes and everything else are as they came.</li>
+  <li>A track that is on is saved with the curves the page shows now.</li>
+  <li>A track that is off or taken out is saved as it came, even if curves were rendered for it before.</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="cc">Controller numbers</h2>
+<figure>
+  <div class="stage"><img data-shot="numbers" alt="The Tracks button and the controller numbers of E, M and V"></div>
+</figure>
+<p>E is written to 11, M to 1, V to 21. If your instrument listens to other numbers, change them here. They may be 0 to 119, and the three must differ.</p>
+<ul>
+  <li>When you change a number, the curves that were drawn move to the new number. There is no need to render again.</li>
+  <li>An attribute that was not rendered yet shows what the file has on the new number. If that is a curve, its freeze is switched on.</li>
+  <li>For a number that usually does something else (volume 7, pan 10, the sustain pedal 64) you are told so, but it is saved on that number all the same.</li>
+  <li>Products listen to different numbers for vibrato, and some cannot have it set by a controller at all. See the product's manual.</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="settings">Language, tips, looks</h2>
+<figure>
+  <div class="stage"><img data-shot="settings" alt="The choice of language, the Tips check box, the Light button, zoom out, Fit, zoom in"></div>
+</figure>
+<ul>
+  <li><strong>Language.</strong> Korean, English, Japanese. Your choice is kept. If you never chose, the page follows the language of your browser.</li>
+  <li><strong>Tips.</strong> Hold the mouse over a button or a field for a moment and a balloon says what it is. Uncheck Tips and they stay away.</li>
+  <li><strong>Light / Dark.</strong> Switches between the light and the dark page. If you never chose, the page follows your system's setting.</li>
+  <li><strong>−, Fit, +.</strong> Zoom out, show the whole piece, zoom in. <kbd>Ctrl</kbd>+wheel zooms too, and <kbd>Shift</kbd>+wheel moves sideways.</li>
+</ul>
+<figure>
+  <div class="stage"><img data-shot="balloon" alt="The balloon that appeared when the mouse was held over the Render button"></div>
+  <figcaption>A balloon. They hold details this manual leaves out.</figcaption>
+</figure>
+<figure class="wide">
+  <div class="stage"><img data-shot="light" alt="The light page"></div>
+  <figcaption>The light page. The tracks have darker colours of the same order there.</figcaption>
+</figure>
+
+<!-- ============================================================================================ -->
+<h2 id="libraries">Measuring a library</h2>
+<div class="note"><p>This has not been tried with a real product yet, only with a recording made up for the purpose.</p></div>
+<p>Sample libraries answer controllers differently. In one, half of M changes the sound only a little; in another, E is gentle. <strong>Measure</strong> a product once and a render writes the controller values so that they sound even on that product. Every track can have a library of its own.</p>
+<p>At first there is only <code>generic</code>: no product in particular, with the values written as they were computed.</p>
+
+<h3>Adding and measuring</h3>
+<ol class="steps">
+  <li>Press <span class="key">Libraries…</span> in the bar at the top, write a name, and press <span class="key">Add</span>.
+    <figure><div class="stage"><img data-shot="library-1" alt="The Libraries window. It lists generic, and below is a field for the name of a new library"></div></figure>
+  </li>
+  <li>Choose the instrument to measure (violin, viola, cello, contrabass) and press <span class="key">Make the probe MIDI</span>. A file of 3 minutes 46 seconds (<code>probe-violin.mid</code>) is written into the library's folder. <span class="key">Open the folder</span> opens it.
+    <figure><div class="stage"><img data-shot="library-2" alt="The window after Hall Strings was added. The three steps of measuring are written out"></div></figure>
+  </li>
+  <li>In your DAW, set the tempo to 120, play that file with the product's patch for that instrument (a sustain or a legato), and bounce it from the beginning to the end as a WAV file. Leave other controllers and the volume alone. 44.1 kHz or 48 kHz is enough.</li>
+  <li>Put the WAV file into the same folder as <code>probe-violin.wav</code> (a name that begins with <code>probe-violin</code> will do) and press <span class="key">Measure</span>. A table shows how far E moves the volume, how far M changes the volume and the brightness, and how deep V goes.</li>
+  <li>Choose the library in the track row. It is used from the next render on.
+    <figure><div class="stage"><img data-shot="library-track" alt="The library chosen in a track row is Hall Strings"></div></figure>
+  </li>
+</ol>
+<ul>
+  <li>To measure several instruments, repeat steps 2 to 4 for each. An instrument that was not measured gets the mean of those that were.</li>
+  <li>A controller the table marks "No response" is one the patch does not listen to. Its values are written as they were computed.</li>
+  <li>A recording of another instrument's probe is refused: its pitches are not those expected.</li>
+  <li>A track whose library was not measured is written as <code>generic</code>, and the render says so.</li>
+  <li>The preview on the page sounds the same whatever the library. Check the real sound of a track with a library in your DAW.</li>
+</ul>
+
+<h3>Removing and bringing back</h3>
+<figure><div class="stage"><img data-shot="library-3" alt="The two choices when removing: keep the measurements, or delete the measurements and the folder too"></div></figure>
+<ul>
+  <li><strong>Keep the measurements.</strong> The library only leaves the list. Later, when adding, choose it under "Bring back one that was removed with its data kept" and it returns with what was measured.</li>
+  <li><strong>Delete the measurements and the folder too.</strong> This cannot be undone.</li>
+</ul>
+<p>Tracks that used the library go back to <code>generic</code>.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="personal">My style</h2>
+<div class="note"><p>This has not been tried with a set of files someone really worked on yet.</p></div>
+<p>If you have MIDI files in which you drew E, M and V curves yourself, the program can learn your habits from them and render by them.</p>
+<figure>
+  <div class="stage"><img data-shot="personal" alt="The My style check box, the choice of kind, Learn style (rules), Learn style (neural), Material folder"></div>
+</figure>
+<ol class="steps">
+  <li>Press <span class="key">Material folder</span> and put your MIDI files into the folder that opens. Folders inside it are read too. The string tracks must have curves on the numbers the page has for E, M and V. Put in only work you like.</li>
+  <li>Press <span class="key">Learn style (rules)</span>. The files are read and your settings made: how high the curve stands and how far it moves for each role, how lively the curves are, how E and M are divided, how deep the vibrato is and how soon it comes. With little material they stay near the general values.</li>
+  <li>Check <strong>My style</strong> and it is used from the next render on. Unchecked, the general style draws.</li>
+  <li>With enough material (60 minutes of curves and 5 files, or more) <span class="key">Learn style (neural)</span> becomes available. It makes a model of your own by teaching the general model further on your curves; the general model stays as it is. It takes about a minute, and much longer the first time, when the training environment is fetched.</li>
+  <li>Once there is a model of your own, you can choose <strong>Neural</strong> as the kind. <strong>Rules</strong> uses only the numbers measured in step 2; Neural also uses the shape your model draws.</li>
+</ol>
+<ul>
+  <li>The model is kept only if it does better than the general model on curves of yours that were set aside from the training. Otherwise none is made, and you are told so.</li>
+  <li>Your curves were drawn for the product you used then, so the style that is learned holds something of that product too.</li>
+  <li>Notes such as key switches in the material are left out here as well.</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="command">The command line</h2>
+<p>The same work in one command, without the page. First look at the tracks, then render. Run the commands in the <code>string</code> folder; written after <code>run.bat</code> they do the same (<code>run.bat list song.mid</code>).</p>
+
+<h3>1. Look at the tracks</h3>
+<pre><code>uv run string-emotizer list song.mid</code></pre>
+<pre><code>song.mid: 5 tracks with notes, 6:33.5
+# name     instrument player notes E (CC11) M (CC1) V (CC21) string?
+1 clarinet Viola ?    solo     843 -        -       -        no
+2 violinI  1st Violin solo     874 -        -       -        yes
+3 violinII 2nd Violin solo     727 -        -       -        yes
+4 viola    Viola      solo     613 -        -       -        yes
+5 cello    Cello      solo     584 -        -       -        yes</code></pre>
+<p>This is what the program takes each track for. The result depends on it, so put right in the render whatever is wrong here.</p>
+<ul>
+  <li><code>#</code>: the track's number. A render names tracks by it.</li>
+  <li><code>instrument</code>: the instrument it is taken for. A <code>?</code> means it could not be read from the name and was guessed.</li>
+  <li><code>player</code>: solo or section.</li>
+  <li><code>notes</code>: how many notes. <code>32 +4</code> is 32 notes of music and 4 that are left out of the computation.</li>
+  <li><code>E</code>, <code>M</code>, <code>V</code>: a curve the file has (<code>curve</code>), a single starting value (<code>value</code>), nothing (<code>-</code>).</li>
+  <li><code>string?</code>: whether it is taken for a string track. A track that says <code>no</code> is not part of <code>all</code>.</li>
+</ul>
+
+<h3>2. Render</h3>
+<pre><code>uv run string-emotizer render song.mid all:EMV
+<span class="what">    draws E, M and V of every string track and writes song_emo.mid beside the source</span>
+
+uv run string-emotizer render song.mid 1:EV 2:EM 3:V aggressive
+<span class="what">    draws E and V of track 1, E and M of track 2, V of track 3; E, M and V at the strength aggressive</span>
+
+uv run string-emotizer render song.mid all:EMV --em aggressive --v subtle
+<span class="what">    E and M at aggressive, the vibrato at subtle: the two said apart</span>
+
+uv run string-emotizer render song.mid all:EMV --inst 5=vc --solo 2 --section 3,4,5 --emphasis 0.5
+<span class="what">    names the instrument and who is solo and section, and draws with a solo emphasis of 0.5</span></code></pre>
+<p>When it is done, it says what it drew with.</p>
+<pre><code>wrote song_emo.mid  (E and M aggressive, V subtle; solo emphasis 0)
+  2  violinI, 1st Violin, solo, generic:  E (CC11): 6519 events, M (CC1): 2798 events, V (CC21): 7956 events</code></pre>
+
+<h3>What changes the result</h3>
+<p>Everything that can be set on the page can be set in the command.</p>
+<div class="scroll"><table class="named">
+  <tr><th>What</th><th>In the command</th><th>When left out</th></tr>
+  <tr><td>The tracks and attributes to draw</td><td>A track number and its attributes, as <code>1:EV 2:EM</code>. <code>all:EMV</code> is every string track. Written together, a track named by its number is as it is named (<code>all:EMV 3:V</code>)</td><td>Only the tracks named are computed; the others stay as they came</td></tr>
+  <tr><td>Instrument</td><td><code>--inst 1=vn1,3=va</code>. <code>vn1</code> 1st violin, <code>vn2</code> 2nd violin, <code>va</code> viola, <code>vc</code> cello, <code>cb</code> contrabass</td><td>Read from the name, else guessed</td></tr>
+  <tr><td>Solo / section</td><td><code>--solo 1,2</code>, <code>--section 3,4</code>. <code>--solo all</code> is every track that is rendered</td><td>Guessed from the names and the ensemble</td></tr>
+  <tr><td>Solo emphasis</td><td><code>--emphasis 0.5</code> (0 to 1)</td><td>0</td></tr>
+  <tr><td>Strength (E, M and V together)</td><td>Written bare, as <code>aggressive</code>. <code>all</code> makes a file for each of the five strengths (<code>song_emo_subtle.mid</code> …)</td><td><code>normal</code></td></tr>
+  <tr><td>Strength (E·M and V apart)</td><td><code>--em aggressive --v subtle</code>. With one of them given, the other is <code>normal</code>. <code>--v all</code> makes five files (<code>song_emo_v-subtle.mid</code> …), <code>--em all</code> five too (<code>song_emo_em-subtle.mid</code> …), <code>--em all --v all</code> twenty-five (<code>song_emo_em-subtle_v-mild.mid</code> …)</td><td>Both <code>normal</code></td></tr>
+  <tr><td>freeze</td><td><code>--freeze 2:M,3:E</code>: takes part in the computation but keeps what the file had. <code>--freeze all:M</code> is every track that is rendered</td><td>None</td></tr>
+  <tr><td>Controller numbers</td><td><code>--cc E=11,M=1,V=21</code></td><td>11, 1, 21</td></tr>
+  <tr><td>Library</td><td><code>--library "Hall Strings"</code> (every track that is rendered) or <code>--library "1=Hall Strings,3=Other"</code> (track by track). One that was measured on the page</td><td><code>generic</code></td></tr>
+  <tr><td>My style</td><td><code>--personal rule</code> or <code>--personal neural</code>. One that was learned on the page</td><td>Not used</td></tr>
+  <tr><td>The file to write</td><td><code>-o out.mid</code></td><td><code>song_emo.mid</code> beside the source</td></tr>
+</table></div>
+<ul>
+  <li><strong>A strength written bare cannot stand beside <code>--em</code> or <code>--v</code>.</strong> <code>aggressive --v subtle</code> would say two things of the vibrato and is refused. To set them apart, write <code>--em aggressive --v subtle</code>.</li>
+  <li>A track that is not named stays as it came and takes no part in the computation. Name the string tracks that play together together, to get what the page gives.</li>
+  <li>Of a named track, an attribute that is not named is left out of the computation, and what the file had for it is kept. An attribute that is named is drawn anew even where the file has a curve.</li>
+  <li>Libraries are added and measured, and a style is learned, on the page.</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="start">Starting, ending, setup</h2>
+<pre><code>run.bat                 <span class="what">the page opens in the browser (port 5858)</span>
+run.bat 5860            <span class="what">on another port</span>
+run.bat song.mid        <span class="what">with that file open at once (and a port: run.bat song.mid 5860)</span>
+
+kill.bat                <span class="what">finds and ends every server that is running, whatever its port</span>
+kill.bat list           <span class="what">only says which servers are running</span>
+kill.bat 5860           <span class="what">ends the server on that port alone</span></code></pre>
+<p>On macOS and Linux, <code>./run.sh</code> and <code>./kill.sh</code> are used the same way.</p>
+<ul>
+  <li><strong>uv is all you need.</strong> uv fetches Python and the packages the first time only. Without uv, <code>run.bat</code> says how to install it.</li>
+  <li><strong>Your MIDI files do not leave this computer.</strong> The program is reached only at an address of this computer (127.0.0.1), and drawing and saving use no network.</li>
+  <li><strong>To end</strong>, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the window that started it, or run <code>kill.bat</code> if that window cannot be found. <code>kill.bat</code> ends only the String Emotizer.</li>
+  <li><strong>After the program was replaced by a newer one</strong>, end the server and start it again for the change to take effect.</li>
+</ul>
+<h3>Where what you made is kept</h3>
+<p>In the folder <code>string/user/</code>. A library's probe files, recordings and measurements are in <code>user/libraries/name/</code>, the material of your style in <code>user/personal/material/</code>. To keep them elsewhere, name a folder in the environment variable <code>STRING_EMOTIZER_HOME</code>.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="how">How the curves are drawn</h2>
+<ul>
+  <li><strong>Dynamics (E and M).</strong> A small neural network, taught on 2,228 string controller curves drawn by composers, draws the shape of each part's curve. An analysis of the ensemble gives each part its role and the piece its rise and fall, and with them how high a curve stands and how far it moves.</li>
+  <li><strong>Vibrato (V).</strong> Drawn by rules. Their numbers are fitted to what was measured in real string playing (45 recordings, each of one player alone): none on very short notes; it comes soon after a note begins, deepens slowly and eases at the note's end; wider high on the instrument, shallow on the double bass, none on the lowest string played open.</li>
+  <li><strong>The same input gives the same result.</strong> Nothing in the drawing is random.</li>
+</ul>
+<p>The grounds, the sources and the measurements are in <code>string/docs/render-research.md</code> of the repository (in Korean), and the licences of what the program comes with in <code>string/docs/licenses.md</code>.</p>
+<h3>What has not been checked yet</h3>
+<ul>
+  <li>The curves have yet to be refined by ear. How E and M are divided, the strengths, and the height of each role are first values.</li>
+  <li>The vibrato's numbers were measured in solo playing. Whether they suit a product for sections has to be heard.</li>
+  <li>Measuring a library and My style have not been tried with real products and real working files.</li>
+  <li>The page was checked in Edge and Chrome only.</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="trouble">When stuck</h2>
+<div class="scroll"><table class="named">
+  <tr><th>When</th><th>Do this</th></tr>
+  <tr><td>Render was pressed but a curve did not change</td><td>See whether that attribute's freeze is on. An attribute the file had a curve for is opened with its freeze on. Switch it off to draw anew.</td></tr>
+  <tr><td>"Nothing to compute" is shown</td><td>No track that is on has an attribute in use. Check the tracks' on and use.</td></tr>
+  <tr><td>A track is opened switched off</td><td>It is named as another instrument, or is on the drum channel. If it is a string part, switch it on and choose its instrument.</td></tr>
+  <tr><td>The instrument or solo/section is wrong</td><td>Change it in the track row. A guessed instrument is shown in slanted letters.</td></tr>
+  <tr><td>The vibrato is too much in the DAW</td><td>Lower the strength of V and render again. If it still sounds odd, see under <a href="#cc">Controller numbers</a> whether the product listens to V's number for something else.</td></tr>
+  <tr><td>Nothing changes in the DAW</td><td>The product may listen to numbers other than 11, 1 and 21. Change the numbers and save again.</td></tr>
+  <tr><td>There is no sound</td><td>See that the track is on, that the volume slider is not down, and that the browser's tab is not muted. The MuseScore sound takes a while to get ready the first time.</td></tr>
+  <tr><td>A saved file played in MuseScore differs from the preview</td><td>In MuseScore's SoundFont, CC1 is the vibrato. See <a href="#listen">Listening</a>.</td></tr>
+  <tr><td>The page does not open, or the port cannot be used</td><td>Start it on another port, as <code>run.bat 5860</code>. If a server started earlier is still there, find it with <code>kill.bat list</code> and end it with <code>kill.bat</code>.</td></tr>
+  <tr><td>The program was changed, but nothing is different</td><td>End the server, start it again, and reload the page in the browser.</td></tr>
+</table></div>
+
+<footer>
+  <p>String Emotizer · <a href="https://github.com/incheol-kim/emotizer/tree/main/string">github.com/incheol-kim/emotizer</a> · MIT License</p>
+  <p>Directed by incheol-kim, coded with Claude Code.</p>
+</footer>
+

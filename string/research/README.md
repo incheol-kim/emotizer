@@ -39,4 +39,4 @@ uv run python fetch_data.py    MID-FiLD를 data/에 받습니다 (5MB, SHA-256 �
 | 자료 | 어디서 | 라이선스 | 비고 |
 |---|---|---|---|
 | MID-FiLD | `github.com/pozalabs/MID-FiLD` (`fetch_data.py`가 받음) | MIT, Copyright (c) 2024 Pozalabs | 세기 모델의 학습 자료 |
-| URMP | `datadryad.org/dataset/doi:10.5061/dryad.ng3r749`의 `Dataset.tar.gz` (12.1GB) | CC0. 인용을 부탁한 논문: Li\*, Liu\*, Dinesh, Duan, Sharma, "Creating a multi-track classical music performance dataset for multi-modal music analysis: Challenges, insights, and applications", IEEE Transactions on Multimedia, 2018 | 실제 현악 연주. 비브라토 규칙의 숫자를 맞추고 세기 곡선을 견주는 데 씁니다. Dryad가 자동 내려받기를 막아 두어서 브라우저로 받아 `data/urmp/`에 둬야 합니다(자료의 README는 내려받는 사람에게 설문 작성도 부탁합니다). `urmp.py`가 그 안에서 쓰는 것만(1GB) 꺼냅니다 |
+| URMP | `datadryad.org/dataset/doi:10.5061/dryad.ng3r749`의 `Dataset.tar.gz` (12.1GB) | CC0. 인용을 부탁한 논문: Li\*, Liu\*, Dinesh, Duan, Sharma, "Creating a multi-track classical music performance dataset for multi-modal music analysis: Challenges, insights, and applications", IEEE Transactions on Multimedia, 2018 | 실제 현악 연주. 비브라토 규칙의 숫자를 맞추고 세기 곡선을 견주는 데 씁니다. `Dataset.tar.gz`를 받아 `data/urmp/`에 두면 `urmp.py`가 그 안에서 쓰는 것만(1GB) 꺼냅니다 |

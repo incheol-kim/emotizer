@@ -1,7 +1,8 @@
-"""Makes the manual as one file: docs/manual.src.html with its pictures put in -> docs/manual.html.
+"""Makes the manual, one file for each language: docs/manual.html (Korean), docs/manual.en.html,
+docs/manual.ja.html, from docs/manual-source/ and the pictures.
 
     uv run python tools/dev/build_manual.py files [folder]    the two small MIDI files two of the pictures need
-    uv run python tools/dev/build_manual.py [--shots folder]  builds docs/manual.html
+    uv run python tools/dev/build_manual.py [--shots folder]  builds the three manuals
 
 The whole way, from the string folder (the pictures are taken from the page itself, by two
 servers with a user folder of their own, so that nothing of one's own is touched or shown):
@@ -9,16 +10,19 @@ servers with a user folder of their own, so that nothing of one's own is touched
     uv run python tools/dev/build_manual.py files ../temp/manual-work
     STRING_EMOTIZER_HOME=../temp/home-manual uv run string-emotizer 5873 --no-open     (in a window of its own)
     STRING_EMOTIZER_HOME=../temp/home-manual uv run string-emotizer 5874 --no-open     (in another)
-    node tools/dev/manual_shots.mjs http://127.0.0.1:5873/ http://127.0.0.1:5874/
+    node tools/dev/manual_shots.mjs http://127.0.0.1:5873/ http://127.0.0.1:5874/ --lang=ko     (and --lang=en, --lang=ja)
     uv run python tools/dev/build_manual.py
 
-The words of the manual are in docs/manual.src.html: an <img data-shot="name"> there becomes the
-picture <shots>/name.webp, inside the file (so that the manual is one file that can be passed on
-or put on a web server as it is). docs/manual.html is made, not written: change the source.
+docs/manual-source/ holds shell.html (what all languages share: the frame, the looks, the script)
+and the words in ko.html, en.html and ja.html, each beginning with a comment that names the
+title and the few words the script says. An <img data-shot="name"> becomes the picture
+<shots>/<language>/name.webp, inside the file, so that a manual is one file that can be passed on
+or put on a web server as it is. The manuals are made, not written: change the source.
 """
 
 import argparse
 import base64
+import html
 import json
 import re
 import sys
@@ -27,10 +31,13 @@ from pathlib import Path
 import mido
 
 STRING = Path(__file__).resolve().parents[2]
-SOURCE = STRING / "docs" / "manual.src.html"
-MANUAL = STRING / "docs" / "manual.html"
+SOURCE = STRING / "docs" / "manual-source"
 SHOTS = STRING.parent / "temp" / "manual-shots"
 PPQ = 480
+
+# The languages: what each calls itself, and the file its manual is.
+LANGUAGES = {"ko": ("한국어", "manual.html"), "en": ("English", "manual.en.html"), "ja": ("日本語", "manual.ja.html")}
+_SAID = ("title", "description", "contents", "back", "next", "auto", "stop")  # what a language's words name at their head
 
 
 def midi(tracks: list[dict]) -> mido.MidiFile:
@@ -74,17 +81,43 @@ def files(folder: Path) -> None:
     print(f"key-switches.mid and with-curve.mid written into {folder}")
 
 
-def build(shots: Path) -> None:
-    # (what the source says of itself is said otherwise in what is made from it)
-    source = re.sub(r"<!--\s*The manual of the String Emotizer, as one file:.*?-->",
-                    "<!-- Made by tools/dev/build_manual.py from docs/manual.src.html: change that file, not this one. -->",
-                    SOURCE.read_text(encoding="utf-8"), count=1, flags=re.DOTALL)
-    sizes = json.loads((shots / "index.json").read_text(encoding="utf-8"))
+def words_of(language: str) -> tuple[dict[str, str], str, str]:
+    """A language's words: (what its head names, the list of contents, the main part)."""
+    text = (SOURCE / f"{language}.html").read_text(encoding="utf-8")
+    head, rest = text.split("-->", 1)
+    said = dict(line.split(": ", 1) for line in head.splitlines() if line.split(": ", 1)[0] in _SAID)
+    missing = [name for name in _SAID if name not in said]
+    if missing:
+        sys.exit(f"{language}.html does not name: {', '.join(missing)}")
+    nav, main = rest.split("<!-- main -->\n", 1)
+    return said, nav.split("<!-- nav -->\n", 1)[1], main
+
+
+def assembled(language: str) -> str:
+    """A language's manual without its pictures: the shell with that language's words in it."""
+    said, nav, main = words_of(language)
+    switch = "".join(f'<a href="{file}" lang="{code}" hreflang="{code}"' + (' aria-current="true"' if code == language else "") + f">{name}</a>"
+                     for code, (name, file) in LANGUAGES.items())
+    made = (SOURCE / "shell.html").read_text(encoding="utf-8")
+    # (what the shell says of itself is said otherwise in what is made from it)
+    made = re.sub(r"<!--\s*What the manuals in all languages share:.*?-->",
+                  "<!-- Made by tools/dev/build_manual.py from docs/manual-source/: change those files, not this one. -->",
+                  made, count=1, flags=re.DOTALL)
+    for name, value in (("lang", language), ("title", html.escape(said["title"])), ("description", html.escape(said["description"], quote=True)),
+                        ("contents", html.escape(said["contents"], quote=True)),
+                        ("languages", f'  <div class="languages">{switch}</div>'), ("nav", nav), ("main", main),
+                        ("words", json.dumps({name: said[name] for name in ("back", "next", "auto", "stop")}, ensure_ascii=False))):
+        made = made.replace("{{" + name + "}}", value)
+    return made
+
+
+def build(language: str, shots: Path) -> None:
+    sizes = json.loads((shots / language / "index.json").read_text(encoding="utf-8"))
     used, missing = [], []
 
     def picture(found: re.Match) -> str:
         name = found.group(1)
-        file = shots / f"{name}.webp"
+        file = shots / language / f"{name}.webp"
         if not file.exists() or name not in sizes:
             missing.append(name)
             return found.group(0)
@@ -92,25 +125,29 @@ def build(shots: Path) -> None:
         width, height = sizes[name]
         return f'src="data:image/webp;base64,{base64.b64encode(file.read_bytes()).decode("ascii")}" width="{width}" height="{height}"'
 
-    made = re.sub(r'data-shot="([\w-]+)"', picture, source)
+    made = re.sub(r'data-shot="([\w-]+)"', picture, assembled(language))
     if missing:
-        sys.exit(f"pictures the manual names are not in {shots}: {', '.join(missing)} (tools/dev/manual_shots.mjs takes them)")
-    MANUAL.write_text(made, encoding="utf-8", newline="\n")
+        sys.exit(f"pictures the manual names are not in {shots / language}: {', '.join(missing)} "
+                 f"(tools/dev/manual_shots.mjs --lang={language} takes them)")
+    target = STRING / "docs" / LANGUAGES[language][1]
+    target.write_text(made, encoding="utf-8", newline="\n")
     left = sorted(set(sizes) - set(used))
-    print(f"{MANUAL}: {len(made.encode('utf-8')) / 1e6:.1f} MB, {len(used)} pictures"
+    print(f"{target.name}: {len(made.encode('utf-8')) / 1e6:.1f} MB, {len(used)} pictures"
           + (f" (taken but not used: {', '.join(left)})" if left else ""))
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Builds docs/manual.html from docs/manual.src.html and the pictures.")
+    parser = argparse.ArgumentParser(description="Builds the manuals (docs/manual*.html) from docs/manual-source/ and the pictures.")
     parser.add_argument("what", nargs="?", choices=("files",), help="files: write the two small MIDI files the pictures need")
     parser.add_argument("folder", nargs="?", help="with files: where to write them")
-    parser.add_argument("--shots", default=str(SHOTS), help="the folder of the pictures (and their index.json)")
+    parser.add_argument("--shots", default=str(SHOTS), help="the folder of the pictures: a folder for each language in it, with its index.json")
+    parser.add_argument("--only", choices=tuple(LANGUAGES), help="build this language's manual alone")
     args = parser.parse_args()
     if args.what == "files":
         files(Path(args.folder) if args.folder else STRING.parent / "temp" / "manual-work")
-    else:
-        build(Path(args.shots))
+        return
+    for language in ([args.only] if args.only else LANGUAGES):
+        build(language, Path(args.shots))
 
 
 if __name__ == "__main__":

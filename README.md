@@ -1,3 +1,5 @@
+**한국어** · [English](README.en.md) · [日本語](README.ja.md)
+
 # emotizer
 
 MIDI 연주에 표정을 그려 넣는 프로그램들의 모음입니다.
