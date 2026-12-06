@@ -247,3 +247,30 @@ def test_a_state_from_before_the_new_settings_is_still_a_state():
         data["tracks"]["1"].pop(key)
     state = state_from_json(data)
     assert (state.tracks["1"].solo, state.tracks["1"].library, state.solo_contrast, state.personal) == (False, "generic", 0.0, "off")
+
+
+# --- the strength of the vibrato, apart from that of E and M ----------------------------------------
+
+def test_the_vibrato_has_a_strength_of_its_own_that_begins_as_normal():
+    from string_emotizer.project import retarget, state_from_json, state_to_json
+
+    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}]))
+    state = default_state(doc)
+    assert state.intensity == "normal" and state.vibrato_intensity == "normal"
+    state.intensity, state.vibrato_intensity = "aggressive", "subtle"
+    data = state_to_json(state)
+    assert data["intensity"] == "aggressive" and data["vibrato_intensity"] == "subtle"
+    assert state_from_json(data) == state
+    assert retarget(doc, state, {"E": 11, "M": 1, "V": 2}).vibrato_intensity == "subtle"
+
+
+def test_a_state_that_says_one_strength_means_it_for_the_vibrato_too():
+    from string_emotizer.project import state_from_json, state_to_json
+
+    data = state_to_json(default_state(parse_midi(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}]))))
+    data["intensity"] = "mild"
+    del data["vibrato_intensity"]  # as a page from before the two were apart sends it
+    assert state_from_json(data).vibrato_intensity == "mild"
+    data["vibrato_intensity"] = "deep"
+    with pytest.raises(ValueError, match="deep"):
+        state_from_json(data)

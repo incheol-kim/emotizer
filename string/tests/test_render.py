@@ -75,7 +75,12 @@ def test_stronger_means_a_wider_range():
     doc = quartet()
     spreads = [spread(render(doc, state_of(doc, {"1": "E"}, intensity))["1"]["E"]) for intensity in INTENSITIES]
     assert spreads == sorted(spreads) and len(set(spreads)) == 5
-    depths = [max(v for _, v in render(doc, state_of(doc, {"1": "V"}, intensity))["1"]["V"]) for intensity in INTENSITIES]
+    def deepest(intensity):
+        state = state_of(doc, {"1": "V"})
+        state.vibrato_intensity = intensity
+        return max(v for _, v in render(doc, state)["1"]["V"])
+
+    depths = [deepest(intensity) for intensity in INTENSITIES]
     assert depths == sorted(depths) and len(set(depths)) == 5
 
 
@@ -251,3 +256,21 @@ def test_a_tracks_curves_are_written_for_its_library():
         assert min(written) == pytest.approx(64 + min(meant) / 2, abs=1) and max(written) == pytest.approx(64 + max(meant) / 2, abs=1)
     assert min(value for _, value in made["1"]["V"]) == 64  # where no vibrato is meant, the library's lowest is written
     assert report["unmeasured"] == ["Nobody measured this"]
+
+
+# --- the strength of the vibrato, apart from that of E and M ----------------------------------------
+
+def test_the_vibrato_is_as_strong_as_it_is_told_whatever_e_and_m_are():
+    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(i * 2, 2, 72 + i % 4, 80) for i in range(8)]}]))
+
+    def lanes(dynamics, vibrato):
+        state = state_of(doc, {"1": "EMV"}, dynamics)
+        state.vibrato_intensity = vibrato
+        return render(doc, state)["1"]
+
+    usual = lanes("normal", "normal")
+    shallow, deep = lanes("normal", "subtle"), lanes("normal", "extreme")
+    assert shallow["E"] == usual["E"] == deep["E"] and shallow["M"] == usual["M"] == deep["M"]
+    assert max(v for _, v in shallow["V"]) < max(v for _, v in usual["V"]) < max(v for _, v in deep["V"])
+    strong = lanes("extreme", "normal")
+    assert strong["V"] == usual["V"] and strong["E"] != usual["E"]

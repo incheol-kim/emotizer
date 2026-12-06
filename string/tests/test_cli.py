@@ -465,3 +465,80 @@ def test_list_says_which_tracks_are_taken_for_strings(tmp_path, capsys):
     assert lines[1].split()[-1] == "string?"
     assert lines[2].split()[-1] == "yes" and lines[3].split()[-1] == "no"  # all:EMV names the first, not the second
     assert "all" in lines[-1]
+
+
+# --- the strength of the vibrato, apart from that of E and M ----------------------------------------
+
+def test_a_strength_written_bare_is_that_of_e_m_and_v_together(piece, tmp_path, capsys):
+    words = [str(piece), "1:EMV"]
+    assert main(["render", *words, "-o", str(tmp_path / "usual.mid")]) == 0
+    capsys.readouterr()
+    assert main(["render", *words, "aggressive", "-o", str(tmp_path / "strong.mid")]) == 0
+    said = capsys.readouterr().out.splitlines()[0]
+    assert "E and M aggressive" in said and "V aggressive" in said
+    usual, strong = (parse_midi((tmp_path / f"{name}.mid").read_bytes()).tracks[0].cc for name in ("usual", "strong"))
+    assert strong[11] != usual[11] and strong[21] != usual[21]
+    assert max(v for _, v in strong[21]) > max(v for _, v in usual[21])
+    # ... and the same as saying it of each
+    assert main(["render", *words, "--em", "aggressive", "--v", "aggressive", "-o", str(tmp_path / "each.mid")]) == 0
+    assert (tmp_path / "each.mid").read_bytes() == (tmp_path / "strong.mid").read_bytes()
+
+
+def test_em_and_v_set_the_two_strengths_apart(piece, tmp_path, capsys):
+    words = [str(piece), "1:EMV"]
+    for name, more in (("usual", []), ("shallow", ["--v", "subtle"]), ("strong", ["--em", "aggressive"]),
+                       ("both", ["--em", "aggressive", "--v", "subtle"])):
+        assert main(["render", *words, *more, "-o", str(tmp_path / f"{name}.mid")]) == 0
+    said = capsys.readouterr().out.splitlines()
+    assert "E and M aggressive" in said[-2] and "V subtle" in said[-2]
+    usual, shallow, strong, both = (parse_midi((tmp_path / f"{name}.mid").read_bytes()).tracks[0].cc
+                                    for name in ("usual", "shallow", "strong", "both"))
+    assert shallow[11] == usual[11] and shallow[1] == usual[1] and shallow[21] != usual[21]  # --v: the vibrato alone
+    assert max(v for _, v in shallow[21]) < max(v for _, v in usual[21])
+    assert strong[21] == usual[21] and strong[11] != usual[11]  # --em: E and M alone, the vibrato as usual
+    assert both[11] == strong[11] and both[21] == shallow[21]
+
+
+def test_all_written_bare_is_five_files_with_e_m_and_v_alike(piece, tmp_path):
+    assert main(["render", str(piece), "1:EMV", "all"]) == 0
+    names = sorted(path.name for path in tmp_path.glob("piece_emo_*.mid"))
+    assert names == ["piece_emo_aggressive.mid", "piece_emo_extreme.mid", "piece_emo_mild.mid",
+                     "piece_emo_normal.mid", "piece_emo_subtle.mid"]
+    assert main(["render", str(piece), "1:EMV", "--em", "mild", "--v", "mild", "-o", str(tmp_path / "one.mid")]) == 0
+    assert (tmp_path / "one.mid").read_bytes() == (tmp_path / "piece_emo_mild.mid").read_bytes()
+
+
+def test_all_of_both_strengths_is_twenty_five_files(piece, tmp_path):
+    assert main(["render", str(piece), "1:EMV", "--em", "all", "--v", "all"]) == 0
+    names = sorted(path.name for path in tmp_path.glob("piece_emo_*.mid"))
+    assert len(names) == 25 and "piece_emo_em-subtle_v-extreme.mid" in names and "piece_emo_em-normal_v-normal.mid" in names
+    assert len({(tmp_path / name).read_bytes() for name in names}) == 25
+    # each is what the two strengths give when they are asked for alone
+    assert main(["render", str(piece), "1:EMV", "--em", "mild", "--v", "aggressive", "-o", str(tmp_path / "one.mid")]) == 0
+    assert (tmp_path / "one.mid").read_bytes() == (tmp_path / "piece_emo_em-mild_v-aggressive.mid").read_bytes()
+
+
+def test_all_of_one_strength_alone_is_five_files_with_the_other_as_it_is_said(piece, tmp_path):
+    assert main(["render", str(piece), "1:EMV", "--v", "all"]) == 0
+    assert sorted(path.name for path in tmp_path.glob("piece_emo_*.mid")) == [
+        "piece_emo_v-aggressive.mid", "piece_emo_v-extreme.mid", "piece_emo_v-mild.mid", "piece_emo_v-normal.mid", "piece_emo_v-subtle.mid"]
+    assert main(["render", str(piece), "1:EMV", "--em", "all", "--v", "subtle"]) == 0
+    with_em = sorted(path.name for path in tmp_path.glob("piece_emo_em-*.mid"))
+    assert with_em == ["piece_emo_em-aggressive.mid", "piece_emo_em-extreme.mid", "piece_emo_em-mild.mid",
+                       "piece_emo_em-normal.mid", "piece_emo_em-subtle.mid"]
+    assert main(["render", str(piece), "1:EMV", "--em", "mild", "--v", "subtle", "-o", str(tmp_path / "one.mid")]) == 0
+    assert (tmp_path / "one.mid").read_bytes() == (tmp_path / "piece_emo_em-mild.mid").read_bytes()
+
+
+@pytest.mark.parametrize("words, said", [
+    (["aggressive", "--em", "mild"], "together"),   # a strength written bare is that of all three: not beside one of its own
+    (["aggressive", "--v", "subtle"], "together"),
+    (["all", "--v", "all"], "together"),
+    (["--v", "loud"], "loud"),
+    (["--em", "loud"], "loud"),
+    (["--v", "all", "-o", "x.mid"], "-o cannot name them"),
+])
+def test_what_cannot_be_done_with_the_two_strengths(piece, tmp_path, capsys, words, said):
+    assert main(["render", str(piece), "1:EMV", *words]) == 2
+    assert said in capsys.readouterr().err
+    assert not list(tmp_path.glob("piece_emo*.mid"))

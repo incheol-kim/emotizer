@@ -37,7 +37,7 @@ macOS와 Linux에서는 같은 이름의 `./run.sh`와 `./kill.sh`를 똑같이 
    - **freeze**: 켜 두면 render해도 그 값은 바뀌지 않습니다. 계산은 그대로 됩니다.
    - 트랙 행들 위의 **모든 트랙** 줄에서 켜져 있는 모든 트랙의 use와 freeze를 한 번에 바꿉니다(예: M을 눌러 모든 트랙을 "E 하나만"으로).
    - 토글을 바꿔도 곡선은 바로 바뀌지 않습니다. [Render]를 눌러야 바뀝니다. use를 끈 속성은 다음 render 때 지워집니다(freeze된 것은 남습니다).
-3. **Render.** 강도(subtle … extreme)를 고르고 [Render]. 트랙 on인 트랙들의 use on인 속성을 함께 보고 계산합니다. render하고 나면 트랙 행 위쪽에 그 트랙이 순간순간 맡은 역할이 색 띠로 보입니다(선율, 부선율, 패드, 베이스). 긴 곡(20분 이상)은 몇 초 걸립니다.
+3. **Render.** 강도를 고르고 [Render]. 강도는 둘입니다: **E·M**(세기 곡선)의 강도와 **V**(비브라토)의 강도, 각각 subtle … extreme. 가상악기에 따라 비브라토만 과하게 들릴 수 있어서 따로 정합니다(그럴 때 V만 낮춥니다). 트랙 on인 트랙들의 use on인 속성을 함께 보고 계산합니다. render하고 나면 트랙 행 위쪽에 그 트랙이 순간순간 맡은 역할이 색 띠로 보입니다(선율, 부선율, 패드, 베이스). 긴 곡(20분 이상)은 몇 초 걸립니다.
 4. **E/M/V 뷰 행.** [+ 행 추가]와 [−]로 늘리고 줄입니다. 행마다 볼 트랙([모두] 또는 번호)과 속성(E, M, V)을 고릅니다. [모두]가 켜진 채로 번호를 누르면 [모두]가 꺼지면서 전에 골라 둔 트랙들과 누른 트랙만 보입니다(전에 골라 둔 트랙은 테두리에 색이 남아 있습니다). [모두]가 꺼져 있을 때는 번호를 누를 때마다 그 트랙이 켜지고 꺼집니다. E는 굵은 선, M은 가는 선, V는 점선이고 색은 트랙의 색입니다. 계산에서 빠진 것(트랙 off, use off)은 연하게 보입니다. 곡선에 마우스를 올리면 어느 트랙의 무엇인지와 값이 뜹니다.
 5. **듣기.** ▶(스페이스)로 재생, 눈금자를 눌러 위치를 옮깁니다. [with CC]를 끄면 CC를 적용하지 않은 소리로 바뀝니다(재생 중에도). [음량] 슬라이더는 미리듣기의 음량입니다(저장되는 파일과는 상관없습니다). 트랙 on인 트랙만 소리 납니다. [소리]에서 둘 중 하나를 고릅니다:
    - **내장 신스**: 프로그램이 만드는 톱니파 소리. E는 음량, M은 밝기와 약간의 음량, V는 떨림의 깊이로 들립니다.
@@ -141,16 +141,19 @@ uv run string-emotizer render 곡.mid all:EMV
     현악 트랙 전부의 E·M·V를 그려 곡_emo.mid를 원본 옆에 씁니다. 원본은 건드리지 않습니다
 
 uv run string-emotizer render 곡.mid 1:EV 2:EM 3:V aggressive
-    1번 트랙의 E와 V, 2번 트랙의 E와 M, 3번 트랙의 V만 aggressive 강도로 그립니다
+    1번 트랙의 E와 V, 2번 트랙의 E와 M, 3번 트랙의 V만 aggressive 강도로 그립니다 (E·M·V 모두 aggressive)
+
+uv run string-emotizer render 곡.mid all:EMV --em aggressive --v subtle
+    E·M은 aggressive, 비브라토는 subtle로 따로 정해 그립니다
 
 uv run string-emotizer render 곡.mid all:EMV --inst 5=vc --solo 2 --section 3,4,5 --emphasis 0.5 aggressive
-    악기와 솔로/섹션을 직접 정하고, 솔로 강조 0.5로 그립니다
+    악기와 솔로/섹션을 직접 정하고, 솔로 강조 0.5, 강도 aggressive로 그립니다
 ```
 
 끝나면 무엇으로 그렸는지를 알려 줍니다(강도, 솔로 강조, 트랙마다 악기·솔로/섹션·라이브러리).
 
 ```
-wrote 곡_emo.mid  (aggressive; solo emphasis 0.5)
+wrote 곡_emo.mid  (E and M aggressive, V aggressive; solo emphasis 0.5)
   2  violinI, 1st Violin, solo, generic:  E (CC11): 6519 events, M (CC1): 2798 events, V (CC21): 7956 events
   …
 ```
@@ -165,7 +168,8 @@ wrote 곡_emo.mid  (aggressive; solo emphasis 0.5)
 | 악기 | `--inst 1=vn1,3=va`. `vn1` 제1바이올린, `vn2` 제2바이올린, `va` 비올라, `vc` 첼로, `cb` 콘트라베이스 | 이름으로 읽고, 없으면 프로그램 번호와 음역으로 추정 (`list`에서 확인) |
 | 솔로/섹션 | `--solo 1,2`, `--section 3,4`. `--solo all`은 그리는 트랙 전부 | 이름과 편성으로 추정 (`list`에서 확인) |
 | 솔로 강조 (0~1) | `--emphasis 0.5` | 0: 솔로와 섹션을 똑같이 그림. 이때는 솔로/섹션이 결과에 영향이 없습니다 |
-| 강도 | `subtle`, `mild`, `normal`, `aggressive`, `extreme`. `all`이라고 적으면 다섯 강도의 파일(`곡_emo_subtle.mid` …)을 한 번에 | `normal` |
+| 강도 (E·M·V 함께) | `subtle`, `mild`, `normal`, `aggressive`, `extreme` 가운데 하나를 그냥 적습니다. E·M과 V가 모두 그 강도가 됩니다. `all`이라고 적으면 다섯 강도의 파일(`곡_emo_subtle.mid` …)을 한 번에 | `normal` |
+| 강도 (E·M과 V를 따로) | `--em aggressive --v subtle`. 한쪽만 적으면 다른 쪽은 `normal`입니다. `all`도 됩니다: `--v all`은 다섯 개(`곡_emo_v-subtle.mid` …), `--em all`도 다섯 개(`곡_emo_em-subtle.mid` …), `--em all --v all`은 스물다섯 개(`곡_emo_em-subtle_v-mild.mid` …). **그냥 적은 강도와는 함께 쓸 수 없습니다** (`aggressive --v subtle`은 비브라토를 두 가지로 말하는 셈이라 거절합니다) | 둘 다 `normal` |
 | freeze | `--freeze 2:M,3:E`: 계산에는 넣되 파일에 있던 값을 지킵니다. `--freeze all:M`은 그리는 트랙 전부 | 없음 |
 | CC 번호 | `--cc E=11,M=1,V=21` | E 11, M 1, V 21 |
 | 라이브러리 (트랙마다) | `--library "Hall Strings"`: 그리는 트랙 전부. `--library "1=Hall Strings,3=Other"`: 트랙마다. 화면에서 추가하고 측정해 둔 것이어야 합니다 | `generic` |

@@ -37,8 +37,14 @@
     <label data-tip="tip.cc.V">V <input id="cc-V" class="cc" type="number" min="0" max="119" value="21"></label>
   </div>
   <div class="group">
-    <label data-tip="tip.intensity"><span data-i18n="intensity">강도</span>
+    <!-- the strength of E and M, and apart from it that of the vibrato -->
+    <label data-tip="tip.intensity"><span data-i18n="intensity">강도 E·M</span>
       <select id="intensity">
+        <option>subtle</option><option>mild</option><option selected>normal</option><option>aggressive</option><option>extreme</option>
+      </select>
+    </label>
+    <label data-tip="tip.intensity.v">V
+      <select id="intensity-v">
         <option>subtle</option><option>mild</option><option selected>normal</option><option>aggressive</option><option>extreme</option>
       </select>
     </label>

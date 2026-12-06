@@ -98,6 +98,7 @@ function take(opened) {
   document.title = `${opened.name} · String Emotizer`;
   refreshNumbers();
   $('intensity').value = S.project.intensity;
+  $('intensity-v').value = S.project.vibrato_intensity;
   build();
   zoomFit();
   const frozen = Object.values(S.project.tracks).some((track) => ATTRS.some((a) => track.freeze[a]));
@@ -516,6 +517,7 @@ for (const a of ATTRS) {
 }
 
 $('intensity').addEventListener('change', () => { if (S.project) S.project.intensity = $('intensity').value; });
+$('intensity-v').addEventListener('change', () => { if (S.project) S.project.vibrato_intensity = $('intensity-v').value; });
 
 // How differently a solo player is drawn from a section: 0 (no difference) to 1.
 function showContrast() {
@@ -545,7 +547,7 @@ $('render').addEventListener('click', () => {
     const frozen = Object.values(S.project.tracks)
       .filter((track) => track.on && !track.removed).reduce((n, track) => n + ATTRS.filter((a) => track.freeze[a]).length, 0);
     say(nothing ? t('render.nothing')
-      : t('render.done', { intensity: S.project.intensity, seconds: ((performance.now() - began) / 1000).toFixed(1),
+      : t('render.done', { intensity: S.project.intensity, vibrato: S.project.vibrato_intensity, seconds: ((performance.now() - began) / 1000).toFixed(1),
                            contrast: S.project.solo_contrast ? t('render.contrast', { value: S.project.solo_contrast }) : '' })
         + (personal === 'off' ? '' : t(`render.personal.${personal}`))
         + (S.project.personal !== 'off' && personal === 'off' ? t('render.personal.none') : '')

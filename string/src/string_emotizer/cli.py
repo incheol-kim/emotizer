@@ -81,8 +81,14 @@ def build_parser() -> argparse.ArgumentParser:
     rendering.add_argument("file")
     rendering.add_argument("what", nargs="+", metavar="N:EMV | strength",
                            help=f"a track number with the attributes to render (1:EV; all:EMV for every string track), any "
-                                f"number of them, and at most one strength: {', '.join(INTENSITIES)} (normal when left "
-                                f"out), or all for a file of each")
+                                f"number of them, and at most one strength, of E, M and V together: "
+                                f"{', '.join(INTENSITIES)} (normal when left out), or all for a file of each")
+    rendering.add_argument("--em", metavar="STRENGTH",
+                           help="the strength of E and M alone, when it is not to be the vibrato's too (not beside a "
+                                "strength written bare): one of the strengths, or all for a file of each")
+    rendering.add_argument("--v", metavar="STRENGTH",
+                           help="the strength of the vibrato alone (normal when left out; not beside a strength written "
+                                "bare): one of the strengths, or all for a file of each (with --em all: twenty-five files)")
     rendering.add_argument("-o", "--output", metavar="FILE", help="the file to write (not with all)")
     rendering.add_argument("--freeze", default="", metavar="N:EMV,...",
                            help="attributes that take part in the computation and keep the file's own curve (all:M: of every rendered track)")
@@ -185,8 +191,9 @@ def _spread(found: dict[int | str, set[str]], over: list[int]) -> dict[int, set[
     return {**{number: set(found[ALL]) for number in over}, **{number: said for number, said in found.items() if number != ALL}}
 
 
-def _what(words: list[str]) -> tuple[dict[int, set[str]], str]:
-    """The words after the file: the tracks with their attributes, and the strength."""
+def _what(words: list[str]) -> tuple[dict[int | str, set[str]], str | None]:
+    """The words after the file: the tracks with their attributes, and the strength if one is
+    written (None: not written)."""
     strengths = [word.lower() for word in words if word.lower() in (*INTENSITIES, "all")]
     if len(strengths) > 1:
         raise _Refused(f"two strengths were given: {' and '.join(strengths)}")
@@ -197,7 +204,7 @@ def _what(words: list[str]) -> tuple[dict[int, set[str]], str]:
                            f"({', '.join(INTENSITIES)}, all)")
     if not others:
         raise _Refused("name at least one track with the attributes to render, as 1:EV")
-    return _track_words(others, "render"), strengths[0] if strengths else "normal"
+    return _track_words(others, "render"), strengths[0] if strengths else None
 
 
 def _numbers(text: str) -> dict[str, int]:
@@ -219,7 +226,18 @@ def _numbers(text: str) -> dict[str, int]:
 
 
 def _render(args) -> int:
-    tracks, strength = _what(args.what)
+    tracks, bare = _what(args.what)
+    # The strengths. One written bare is that of E, M and V together (all: a file for each
+    # strength, the three alike in it). --em and --v say them apart, each one of the strengths or
+    # all; what is not said is normal. The two ways are not mixed: "aggressive --v subtle" would
+    # say two things of the vibrato.
+    for option, value in (("--em", args.em), ("--v", args.v)):
+        if value is not None and value.lower() not in (*INTENSITIES, "all"):
+            raise _Refused(f"{option} {value}: a strength is one of {', '.join(INTENSITIES)}, or all")
+    if bare and (args.em or args.v):
+        raise _Refused(f"'{bare}' written bare is the strength of E, M and V together: it cannot stand beside --em or "
+                       f"--v. Say each with its option (--em {args.em or bare} --v {args.v or bare}), or the one strength alone")
+    dynamics, vibrato = (bare, bare) if bare else ((args.em or "normal").lower(), (args.v or "normal").lower())
     frozen = _track_words([word for word in args.freeze.split(",") if word], "freeze")
     path, data, doc, state = _open(args.file, _numbers(args.cc))
     id_of = {track.number: track.id for track in doc.tracks}
@@ -322,34 +340,62 @@ def _render(args) -> int:
             raise _Refused("--personal neural: no model of your own was trained yet (the page trains one when there is "
                            "enough material); --personal rule draws by the numbers that were learned")
 
-    if strength == "all":
+    # The files to write, each with its two strengths: <name>_emo.mid, or with all one for each
+    # strength, named after it (_subtle: the three alike; _em-subtle, _v-subtle: the one that was
+    # asked for in all its strengths).
+    if "all" in (dynamics, vibrato):
         if args.output:
             raise _Refused("with all, a file is written for each strength, and -o cannot name them")
         stem = default_name(path.name)[:-len(".mid")]
-        jobs = [(one, path.with_name(f"{stem}_{one}.mid")) for one in INTENSITIES]
+        if bare:
+            jobs = [(one, one, path.with_name(f"{stem}_{one}.mid")) for one in INTENSITIES]
+        else:
+            jobs = [(one, other, path.with_name(stem + (f"_em-{one}" if dynamics == "all" else "")
+                                                + (f"_v-{other}" if vibrato == "all" else "") + ".mid"))
+                    for one in (INTENSITIES if dynamics == "all" else [dynamics])
+                    for other in (INTENSITIES if vibrato == "all" else [vibrato])]
     else:
         target = Path(args.output) if args.output else path.with_name(default_name(path.name))
         if not re.search(r"\.midi?$", target.name, re.IGNORECASE):
             target = target.with_name(target.name + ".mid")
-        jobs = [(strength, target)]
-    for _, target in jobs:
+        jobs = [(dynamics, vibrato, target)]
+    for _, _, target in jobs:
         if same_file(target, path):
             raise _Refused(f"{target} is the source file: the source is never written over")
         if not target.parent.is_dir():
             raise _Refused(f"{target.parent}: no such folder")
 
     # Everything is computed before anything is written, so that a failure leaves no half of the files.
+    def rendered_at(one: str, other: str) -> dict:
+        state.intensity, state.vibrato_intensity = one, other
+        return render(doc, state, style=style, responses=responses)
+
+    # E and M do not depend on the vibrato's strength, nor the vibrato on theirs. Where the files
+    # are every pair of the strengths (twenty-five), each strength is rendered once and a file
+    # takes its E and M from the one and its V from the other; else each file is rendered as it is.
+    of_dynamics, of_vibrato = list(dict.fromkeys(job[0] for job in jobs)), list(dict.fromkeys(job[1] for job in jobs))
+    paired = len(jobs) > len(of_dynamics) + len(of_vibrato)
+    if paired:
+        by_dynamics = {one: rendered_at(one, of_vibrato[0]) for one in of_dynamics}
+        by_vibrato = {other: by_dynamics[of_dynamics[0]] if other == of_vibrato[0] else rendered_at(of_dynamics[0], other)
+                      for other in of_vibrato}
     results = []
-    for one, target in jobs:
-        state.intensity = one
-        lanes = apply_render(state, render(doc, state, style=style, responses=responses))
-        results.append((one, target, lanes, write_midi(data, dataclasses.replace(state, lanes=lanes))))
-    for place, (one, target, lanes, written) in enumerate(results):
+    for one, other, target in jobs:
+        if paired:
+            both = {id: {**{a: events for a, events in curves.items() if a != "V"},
+                         **{a: events for a, events in by_vibrato[other][id].items() if a == "V"}}
+                    for id, curves in by_dynamics[one].items()}
+        else:
+            both = rendered_at(one, other)
+        state.intensity, state.vibrato_intensity = one, other
+        lanes = apply_render(state, both)
+        results.append((one, other, target, lanes, write_midi(data, dataclasses.replace(state, lanes=lanes))))
+    for place, (one, other, target, lanes, written) in enumerate(results):
         try:
             target.write_bytes(written)
         except OSError as error:
             raise _Refused(f"{target}: cannot be written ({error.strerror or error}); is it open in another program?") from error
-        print(f"wrote {target}  ({one}; solo emphasis {state.solo_contrast:g}"
+        print(f"wrote {target}  (E and M {one}, V {other}; solo emphasis {state.solo_contrast:g}"
               + (f"; personal style: {args.personal}" if args.personal else "") + ")")
         if place > 0:
             continue  # the tracks are said once

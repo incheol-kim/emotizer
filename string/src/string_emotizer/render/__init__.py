@@ -64,7 +64,7 @@ def render(doc: Document, state: ProjectState, report: dict | None = None, *, st
                 one = "E" if use["E"] else "M"
                 lanes[one] = written(one, combined)
         if intent.vibrato is not None:
-            depth = apply_intensity(intent.vibrato, intent.sounding, state.intensity, around_mean=False)
+            depth = apply_intensity(intent.vibrato, intent.sounding, state.vibrato_intensity, around_mean=False)
             lanes["V"] = written("V", depth)
         rendered[track.id] = lanes
     if report is not None:

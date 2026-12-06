@@ -42,11 +42,14 @@ class TrackState:
 @dataclass
 class ProjectState:
     cc: dict[str, int]  # the controller number of each attribute
-    intensity: str
+    intensity: str  # how strongly E and M are drawn: one of INTENSITIES
     tracks: dict[str, TrackState]  # by track id, in the file's order
     lanes: dict[str, dict[str, Lane]]
     solo_contrast: float = 0.0  # 0..1: how differently a solo player is drawn from a section (0: no difference)
     personal: str = "off"  # one of PERSONAL
+    # How deep the vibrato is drawn, apart from the strength of E and M: what suits a sample
+    # library's dynamics need not suit its vibrato.
+    vibrato_intensity: str = "normal"
 
 
 def has_own_curve(events: Sequence[Event]) -> bool:
@@ -150,7 +153,7 @@ def retarget(doc: Document, state: ProjectState, cc: Mapping[str, int]) -> Proje
                 tracks[id].freeze[a] = has_own_curve(own)
             lanes[id][a] = lane
     return ProjectState(cc=cc, intensity=state.intensity, tracks=tracks, lanes=lanes, solo_contrast=state.solo_contrast,
-                        personal=state.personal)
+                        personal=state.personal, vibrato_intensity=state.vibrato_intensity)
 
 
 def state_to_json(state: ProjectState) -> dict:
@@ -158,6 +161,7 @@ def state_to_json(state: ProjectState) -> dict:
     return {
         "cc": dict(state.cc),
         "intensity": state.intensity,
+        "vibrato_intensity": state.vibrato_intensity,
         "tracks": {id: {"removed": t.removed, "on": t.on, "instrument": t.instrument, "guessed": t.guessed,
                         "use": dict(t.use), "freeze": dict(t.freeze), "solo": t.solo, "library": t.library}
                    for id, t in state.tracks.items()},
@@ -183,6 +187,10 @@ def state_from_json(data) -> ProjectState:
         cc = checked_cc(data["cc"])
         if data["intensity"] not in INTENSITIES:
             raise ValueError(f"{data['intensity']!r} is not a strength ({', '.join(INTENSITIES)})")
+        # (a page from before the vibrato had a strength of its own says one strength: it meant it for everything)
+        vibrato_intensity = data.get("vibrato_intensity", data["intensity"])
+        if vibrato_intensity not in INTENSITIES:
+            raise ValueError(f"{vibrato_intensity!r} is not a strength of the vibrato ({', '.join(INTENSITIES)})")
         tracks = {}
         for id, t in data["tracks"].items():
             from .instruments import INSTRUMENTS
@@ -224,4 +232,4 @@ def state_from_json(data) -> ProjectState:
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"not a state: {type(error).__name__} {error}") from error
     return ProjectState(cc=cc, intensity=data["intensity"], tracks=tracks, lanes=lanes, solo_contrast=float(contrast),
-                        personal=personal)
+                        personal=personal, vibrato_intensity=vibrato_intensity)

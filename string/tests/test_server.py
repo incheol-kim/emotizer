@@ -33,6 +33,7 @@ def test_the_state_goes_through_json_unchanged():
     lambda d: d.pop("cc"),
     lambda d: d["cc"].update(E=200),
     lambda d: d.update(intensity="loud"),
+    lambda d: d.update(vibrato_intensity="loud"),
     lambda d: d["tracks"]["1"].update(instrument="harp"),
     lambda d: d["tracks"]["1"]["use"].pop("M"),
     lambda d: d["lanes"]["1"]["E"].update(origin="mine"),

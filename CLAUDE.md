@@ -20,6 +20,9 @@ is shipped comes from.
   movement goes to M (the large flow), the detail (the shape of single notes, opening and closing
   the sound) to E. With only one of them in use the whole curve is written to that one. This is
   one formula, not tuned to any sample library.
+- **Two strengths**: one for E and M (how far the dynamics move about their middle), one for V
+  (how deep the vibrato is), chosen apart: what suits a sample library's dynamics need not suit
+  its vibrato. Both begin as normal (`ProjectState.intensity`, `vibrato_intensity`).
 - **Use and freeze**, for each of E, M and V of each track. A render writes, for a track that is
   on: frozen: untouched; use on: replaced; use off and not frozen: cleared. A track that is off
   or removed is saved as it was imported.
@@ -70,7 +73,10 @@ uv run string-emotizer list <file.mid>    the tracks: number, name, guessed inst
                                           whether it is taken for a string instrument
 uv run string-emotizer render <file.mid> 1:EV 2:EM 3:V aggressive
                                           renders those attributes of those tracks into <name>_emo.mid
-                                          (all:EMV: every string track; all: a file for each strength; -o, --freeze 2:M,3:E,
+                                          (a strength written bare is that of E, M and V together; --em and --v say the two
+                                          apart and do not stand beside a bare one; all for any: a file for each strength,
+                                          twenty-five with --em all --v all;
+                                          all:EMV: every string track; -o, --freeze 2:M,3:E,
                                           --inst 1=vn1, --cc V=2, --solo 1 --section 2 (or all), --emphasis 0.5 (the page's solo
                                           emphasis; --contrast is its older name), --library "1=Name", --personal rule|neural).
                                           Everything the page sends to a render can be said here: keep it so (string/README.md has the table)
