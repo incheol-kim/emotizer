@@ -100,7 +100,7 @@ def b64(data):
 def test_the_page_and_its_files_are_served(served):
     base, _ = served
     status, page = call(base, "/")
-    assert status == 200 and b"<title>emotizer-strings</title>" in page
+    assert status == 200 and b"<title>String Emotizer</title>" in page and b'<span id="brand">String Emotizer</span>' in page
     assert call(base, "/app.js")[0] == 200
     assert call(base, "/nothing.js")[0] == 404
     assert call(base, "/../pyproject.toml")[0] in (403, 404)

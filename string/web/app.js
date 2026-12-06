@@ -95,7 +95,7 @@ function take(opened) {
   $('file-name').classList.remove('dim');
   $('save-name').value = $('incremental').checked ? onIncremental(opened.saveName) : opened.saveName;
   $('save-folder').value = opened.folder || localStorage.getItem('string-emotizer.folder') || S.downloads;
-  document.title = `${opened.name} · emotizer-strings`;
+  document.title = `${opened.name} · String Emotizer`;
   refreshNumbers();
   $('intensity').value = S.project.intensity;
   build();

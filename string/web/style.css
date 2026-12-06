@@ -138,12 +138,20 @@ input.cc { width: 46px; }
 input.bad { border-color: var(--bad); }
 .dim { color: var(--dim); }
 
+/* The bar of controls. The groups are laid out as words are: one after the other, on to a new row
+   where the window ends. The title floats at the top right, so only the first row gives way to it. */
 #controls {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 27px;
-  padding: 7px 10px; background: var(--panel); border-bottom: 1px solid var(--line);
-  overflow: hidden; /* (cuts off the line before the first group of a row: see below) */
+  padding: 3px 10px; background: var(--panel); border-bottom: 1px solid var(--line);
+  overflow: hidden; /* (holds what floats; cuts off the line before the first group of a row: see below) */
 }
-#controls .group { position: relative; display: flex; align-items: center; gap: 6px; }
+/* (Every group has the gap before it; the rows begin that much further left, so that the first
+   group of a row stands at the bar's edge. No font size here, so that the spaces between the
+   groups in the HTML take no room.) */
+#controls-main { margin-left: -27px; font-size: 0; }
+#controls .group {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 28px; margin: 2px 0 2px 27px; vertical-align: middle; font-size: 1rem;
+}
 /* A line between two groups of controls, so that the groups are told apart at a glance. It stands
    in the middle of the gap before a group; before the first group of a row that is outside the
    bar, where it is cut off, so a row never begins with a line. */
@@ -151,7 +159,7 @@ input.bad { border-color: var(--bad); }
   content: ''; position: absolute; left: -14px; top: 50%; width: 1px; height: 20px;
   transform: translateY(-50%); background: var(--separator);
 }
-#controls .group.right { margin-left: auto; }
+#controls .group.brand, #controls .group.right { float: right; } /* the title; language, help, theme, zoom: at the right end of their row */
 #brand { font-weight: 700; letter-spacing: .01em; color: var(--text); white-space: nowrap; }
 #github { display: inline-flex; align-items: center; color: var(--dim); border-radius: 50%; }
 #github:hover, #github:focus-visible { color: var(--text); }

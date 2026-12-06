@@ -1,7 +1,7 @@
 # emotizer
 
 Programs that draw expression onto MIDI performances, one sub-project for each family of
-instruments. The first is **emotizer-strings** (`string/`; the Python package is called
+instruments. The first is the **String Emotizer** (`string/`; the Python package is called
 `string-emotizer`): it draws three controller curves onto the string tracks of a MIDI file,
 shows them in a browser page like a DAW, plays them, saves the file, and does the same from one
 command.
