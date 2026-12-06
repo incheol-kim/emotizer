@@ -146,3 +146,9 @@ node tools/dev/page_check.mjs <주소> --shot=그림.png --eval="…"    화면�
 ## 시험 곡
 
 `samples/`에 공개된 현악곡 MIDI 12개가 있습니다(퍼블릭 도메인 또는 CC0). 출처는 `samples/SOURCES.md`에 적었습니다.
+
+## Credits
+
+Directed by incheol-kim, coded with Claude Code.
+
+© 2026 incheol-kim. MIT License (`../LICENSE`). 함께 들어 있는 다른 사람의 것은 `docs/licenses.md`에 적힌 각자의 라이선스를 따릅니다.
