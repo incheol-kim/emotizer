@@ -1,0 +1,33 @@
+# The research side of the String Emotizer: looking at the datasets, training the models, exporting
+# them for the program. Nobody who only uses the program needs this environment; it is made by
+# `uv sync` in this folder. The datasets go into data/ and what a run writes into runs/ (neither is
+# in git); README.md says where each dataset comes from and under which licence.
+[project]
+name = "string-emotizer-research"
+version = "0.1.0"
+description = "Datasets, training and export for the String Emotizer's render engine"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "string-emotizer",   # the program itself: its MIDI reading and its engine's features are what the training uses
+    "numpy>=2,<3",
+    "mido>=1.3,<2",
+    "matplotlib>=3.9",   # pictures of curves (PSF licence)
+    "torch>=2.6",        # training (BSD-3-Clause)
+    "onnx>=1.17",        # the trained model as a file the program reads (Apache-2.0)
+    "onnxruntime>=1.20", # the same runtime the program uses, to check an exported model (MIT)
+    "onnxscript>=0.2",   # what torch's exporter needs (MIT)
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+string-emotizer = { path = "..", editable = true }
+# PyTorch built for an NVIDIA graphics card (CUDA 13.0): training takes a few minutes instead of
+# half an hour. On a computer without one, take these two entries out and PyPI's build is used.
+torch = { index = "pytorch-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true

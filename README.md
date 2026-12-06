@@ -1,0 +1,13 @@
+# emotizer
+
+MIDI 연주에 표정을 그려 넣는 프로그램들의 모음입니다. 악기군마다 하위 프로젝트가 하나씩 있습니다.
+
+| 폴더 | 무엇 | 상태 |
+|---|---|---|
+| `string/` | **String Emotizer.** 현악 트랙에 expression(CC11)·modulation(CC1)·vibrato(CC21) 곡선을 AI 기반으로 그려 줍니다. 브라우저에서 보고 듣고 저장하고, 명령 한 줄로도 됩니다 | 첫 판이 돌아갑니다: 화면, 재생, 저장, 명령, 학습한 모델로 그리는 엔진. 들어 보고 다듬는 일이 남았습니다 |
+
+## 문서
+
+- `string/README.md`: String Emotizer 쓰는 법
+- `string/docs/render-research.md`: render 엔진의 근거 (자료, 연구, 라이선스, 자료에서 본 것)
+- `string/docs/licenses.md`: 넣어 쓰거나 받아 쓰는 것들의 출처와 라이선스

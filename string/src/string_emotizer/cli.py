@@ -1,0 +1,365 @@
+"""The command line: `string-emotizer`.
+
+    string-emotizer serve [piece.mid] [--port 5860]      the page in the browser
+    string-emotizer piece.mid 5860                       the same, short: without a command the words are for the
+                                                         page (a file to open, and a bare number is the port)
+    string-emotizer list piece.mid                       the tracks, with their numbers
+    string-emotizer render piece.mid 1:EV 2:EM 3:V aggressive
+                                                         track 1's E and V, track 2's E and M, track 3's
+                                                         V, rendered strongly, into piece_emo.mid
+"""
+
+import argparse
+import dataclasses
+import re
+import sys
+import webbrowser
+from pathlib import Path
+
+from . import __version__, libraries, personal
+from .instruments import INSTRUMENTS, LABELS
+from .midi_io import Document, UnsupportedMidi, parse_midi, write_midi
+from .naming import default_name, same_file
+from .project import ATTRS, DEFAULT_CC, GENERIC, INTENSITIES, ProjectState, apply_render, default_state, has_own_curve
+from .render import model, render
+from .render.analysis import FAMILY
+from .render.features import in_range
+from .render.style import GENERAL
+from .server import DEFAULT_PORT, make_server
+from .userdata import home
+
+_TRACK_WORD = re.compile(r"(\d+):([EMV]+)", re.IGNORECASE)
+
+
+class _Refused(Exception):
+    """What was asked cannot be done; the message says why."""
+
+
+_COMMANDS = ("serve", "list", "render")
+
+
+def shorthand(words: list[str]) -> list[str]:
+    """The words as the program takes them. Without a command they are for the page, which is
+    what run.bat is mostly started for: a MIDI file to open and, as a bare number, the port
+    (run.bat piece.mid 5860). After `serve` a bare number is the port too."""
+    if not words or words[0] in ("-h", "--help", "--version", *_COMMANDS[1:]):
+        return list(words)
+    rest = words[1:] if words[0] == "serve" else words
+    page = ["serve"]
+    for place, word in enumerate(rest):
+        bare_number = word.isdecimal() and (place == 0 or rest[place - 1] != "--port")
+        page += ["--port", word] if bare_number else [word]
+    return page
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="string-emotizer",
+        description="Draws expression (E, CC11), modulation (M, CC1) and vibrato (V, CC21) curves onto the string tracks of a MIDI file.",
+        epilog="Without a command the words are for the page: 'string-emotizer piece.mid 5860' is short for "
+               "'string-emotizer serve piece.mid --port 5860'.",
+    )
+    parser.add_argument("--version", action="version", version=f"string-emotizer {__version__}")
+    commands = parser.add_subparsers(dest="command", metavar="command")
+
+    serving = commands.add_parser("serve", help="the page: open it in the browser and work there")
+    serving.add_argument("file", nargs="?", help="a MIDI file the page opens at once")
+    serving.add_argument("--port", type=int, default=DEFAULT_PORT,
+                         help=f"the port to listen on ({DEFAULT_PORT}); a bare number after the file means the same")
+    serving.add_argument("--no-open", action="store_true", help="do not open the browser")
+
+    listing = commands.add_parser("list", help="the tracks of a file with their numbers, instruments and the curves the file has")
+    listing.add_argument("file")
+
+    rendering = commands.add_parser(
+        "render", help="render tracks of a file and write the result beside it",
+        description="Renders the named attributes of the named tracks and writes <name>_emo.mid beside the file. "
+                    "A track that is not named is left as it is; of a named track, a curve the file has for an "
+                    "attribute that is not named is kept.")
+    rendering.add_argument("file")
+    rendering.add_argument("what", nargs="+", metavar="N:EMV | strength",
+                           help=f"a track number with the attributes to render (1:EV), any number of them, and at most "
+                                f"one strength: {', '.join(INTENSITIES)} (normal when left out), or all for a file of each")
+    rendering.add_argument("-o", "--output", metavar="FILE", help="the file to write (not with all)")
+    rendering.add_argument("--freeze", default="", metavar="N:EMV,...",
+                           help="attributes that take part in the computation and keep the file's own curve")
+    rendering.add_argument("--inst", default="", metavar="N=INSTRUMENT,...",
+                           help=f"the instrument of a track when the guess is wrong: {', '.join(INSTRUMENTS)}")
+    rendering.add_argument("--cc", default="", metavar="E=11,M=1,V=21", help="other controller numbers")
+    rendering.add_argument("--solo", default="", metavar="N,...", help="tracks that are one player, when the guess is wrong")
+    rendering.add_argument("--section", default="", metavar="N,...", help="tracks that are a section, when the guess is wrong")
+    rendering.add_argument("--contrast", type=float, default=0.0, metavar="0..1",
+                           help="how differently a solo player is drawn from a section (0, the usual: no difference)")
+    rendering.add_argument("--library", default="", metavar="NAME | N=NAME,...",
+                           help="the measured library the curves are written for: one for every track, or track by track "
+                                "(libraries are added and measured in the page)")
+    rendering.add_argument("--personal", choices=("rule", "neural"),
+                           help="draw by the owner's own style: its numbers (rule), or those and the owner's model (neural); "
+                                "the style is learned in the page")
+    return parser
+
+
+def _utf8_output() -> None:
+    """A Korean file name through a pipe: without this a Windows Python writes it in the code page."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if not stream.isatty():
+                stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError):
+            pass
+
+
+def _open(file: str, cc=None) -> tuple[Path, bytes, Document, ProjectState]:
+    path = Path(file)
+    try:
+        data = path.read_bytes()
+    except OSError as error:
+        raise _Refused(f"{path}: cannot be read ({error.strerror or error})") from error
+    try:
+        doc = parse_midi(data)
+    except UnsupportedMidi as error:
+        raise _Refused(f"{path.name}: {error}") from error
+    if not doc.tracks:
+        raise _Refused(f"{path.name}: no track of this MIDI file has notes")
+    return path, data, doc, default_state(doc, cc)
+
+
+def _instrument(state: ProjectState, id: str) -> str:
+    track = state.tracks[id]
+    return LABELS[track.instrument] + (" ?" if track.guessed else "")
+
+
+def _list(args) -> int:
+    path, _, doc, state = _open(args.file)
+    seconds = float(doc.tempo.seconds(doc.length))
+    print(f"{path.name}: {len(doc.tracks)} tracks with notes, {int(seconds // 60)}:{seconds % 60:04.1f}")
+    rows = [("#", "name", "instrument", "player", "notes", *(f"{a} (CC{state.cc[a]})" for a in ATTRS))]
+    for track in doc.tracks:
+        own = []
+        for a in ATTRS:
+            events = state.lanes[track.id][a].events
+            own.append("curve" if has_own_curve(events) else "value" if events else "-")
+        # the notes that are music for this instrument, and how many more the file holds that are not
+        music = sum(place not in track.aside and note.dur > 0 and bool(in_range(note.pitch, FAMILY[state.tracks[track.id].instrument]))
+                    for place, note in enumerate(track.notes))
+        others = len(track.notes) - music
+        rows.append((str(track.number), track.name or "(no name)", _instrument(state, track.id),
+                     "solo" if state.tracks[track.id].solo else "section", f"{music} +{others}" if others else str(music), *own))
+    widths = [max(len(row[column]) for row in rows) for column in range(len(rows[0]))]
+    for row in rows:
+        print(" ".join(cell.rjust(width) if column in (0, 4) else cell.ljust(width)
+                       for column, (cell, width) in enumerate(zip(row, widths))).rstrip())
+    print("? : the instrument was guessed from the program number or the range (--inst sets it); "
+          "solo or section is a guess too (--solo, --section), and matters only with --contrast; "
+          "+N: notes that are no music (key switches, a note that holds the place): left out of the computation, saved as they came")
+    return 0
+
+
+def _track_words(words: list[str], what_for: str) -> dict[int, set[str]]:
+    """["1:EV", "2:m"] -> {1: {"E", "V"}, 2: {"M"}}."""
+    found: dict[int, set[str]] = {}
+    for word in words:
+        match = _TRACK_WORD.fullmatch(word)
+        if not match:
+            raise _Refused(f"'{word}' is not a track with attributes to {what_for} (written as 1:EV)")
+        number = int(match.group(1))
+        if number in found:
+            raise _Refused(f"track {number} is named twice")
+        found[number] = set(match.group(2).upper())
+    return found
+
+
+def _what(words: list[str]) -> tuple[dict[int, set[str]], str]:
+    """The words after the file: the tracks with their attributes, and the strength."""
+    strengths = [word.lower() for word in words if word.lower() in (*INTENSITIES, "all")]
+    if len(strengths) > 1:
+        raise _Refused(f"two strengths were given: {' and '.join(strengths)}")
+    others = [word for word in words if word.lower() not in (*INTENSITIES, "all")]
+    for word in others:
+        if not _TRACK_WORD.fullmatch(word):
+            raise _Refused(f"'{word}' is neither a track with its attributes (written as 1:EV) nor a strength "
+                           f"({', '.join(INTENSITIES)}, all)")
+    if not others:
+        raise _Refused("name at least one track with the attributes to render, as 1:EV")
+    return _track_words(others, "render"), strengths[0] if strengths else "normal"
+
+
+def _numbers(text: str) -> dict[str, int]:
+    """"V=2,E=7" -> the controller numbers with those two changed."""
+    cc = dict(DEFAULT_CC)
+    for part in filter(None, text.split(",")):
+        attribute, _, number = part.partition("=")
+        attribute = attribute.strip().upper()
+        if attribute not in ATTRS:
+            raise _Refused(f"'{part}': --cc takes E, M and V, as E=11,M=1,V=21")
+        if not number.strip().isdecimal() or int(number) > 119:
+            raise _Refused(f"'{number.strip()}' is not a controller number that can carry a curve "
+                           f"(0 to 119; 120 to 127 are channel mode messages)")
+        cc[attribute] = int(number)
+    shared = sorted(number for number in set(cc.values()) if list(cc.values()).count(number) > 1)
+    if shared:
+        raise _Refused(f"controller {shared[0]} is given to two attributes: they must have different numbers")
+    return cc
+
+
+def _render(args) -> int:
+    tracks, strength = _what(args.what)
+    frozen = _track_words([word for word in args.freeze.split(",") if word], "freeze")
+    path, data, doc, state = _open(args.file, _numbers(args.cc))
+    id_of = {track.number: track.id for track in doc.tracks}
+
+    def known(number: int) -> str:
+        if number not in id_of:
+            raise _Refused(f"there is no track {number}: the file's tracks with notes are 1 to {len(doc.tracks)} "
+                           f"(string-emotizer list shows them)")
+        return id_of[number]
+
+    # Only the named tracks are on. A named attribute is rendered, also over a curve of the file;
+    # an attribute that is not named is out of use, and whatever the file has for it is kept (a
+    # single starting value too: nothing is cleared that was not asked for).
+    for track in state.tracks.values():
+        track.on = False
+    for number, attributes in tracks.items():
+        id = known(number)
+        track = state.tracks[id]
+        track.on = True
+        for a in ATTRS:
+            track.use[a] = a in attributes
+            track.freeze[a] = a not in attributes and bool(state.lanes[id][a].events)
+    for number, attributes in frozen.items():
+        if number not in tracks:
+            raise _Refused(f"track {number} is not rendered, so nothing of it can be frozen (--freeze {number}:...)")
+        for a in attributes:
+            state.tracks[known(number)].use[a] = True
+            state.tracks[known(number)].freeze[a] = True
+    for part in filter(None, args.inst.split(",")):
+        number, _, instrument = part.partition("=")
+        instrument = instrument.strip().lower()
+        if not number.strip().isdecimal():
+            raise _Refused(f"'{part}': --inst takes a track number and an instrument, as 1=vn1")
+        if instrument not in INSTRUMENTS:
+            raise _Refused(f"'{instrument}' is not an instrument ({', '.join(INSTRUMENTS)})")
+        state.tracks[known(int(number))].instrument = instrument
+        state.tracks[known(int(number))].guessed = False
+
+    # One player or a section, and how different the two are to be.
+    if not 0 <= args.contrast <= 1:
+        raise _Refused(f"--contrast {args.contrast:g}: the difference between solo and section is between 0 and 1")
+    state.solo_contrast = args.contrast
+    chosen = {}
+    for option, solo in (("--solo", True), ("--section", False)):
+        for word in filter(None, (getattr(args, option[2:]) or "").split(",")):
+            if not word.strip().isdecimal():
+                raise _Refused(f"'{word}': {option} takes track numbers, as 1,3")
+            id = known(int(word))
+            if chosen.get(id, solo) != solo:
+                raise _Refused(f"track {int(word)} is named both with --solo and with --section")
+            chosen[id] = solo
+            state.tracks[id].solo = solo
+
+    # The library each rendered track is written for, and the owner's style.
+    def library(name: str) -> str:
+        name = name.strip()
+        return GENERIC if name.casefold() == GENERIC else name  # (generic is generic however it is written)
+
+    if args.library and "=" not in args.library:
+        for number in tracks:
+            state.tracks[known(number)].library = library(args.library)
+    else:
+        for part in filter(None, args.library.split(",")):
+            number, _, name = part.partition("=")
+            if not number.strip().isdecimal() or not name.strip():
+                raise _Refused(f"'{part}': --library takes a name for every track, or a track number and a name, as 1=My Strings")
+            state.tracks[known(int(number))].library = library(name)
+    responses = {}
+    for name in sorted({state.tracks[known(number)].library for number in tracks} - {GENERIC}):
+        responses[name] = libraries.response(home(), name)
+        if responses[name] is None:
+            raise _Refused(f"the library '{name}' is not there or was not measured (libraries are added and measured in the page)")
+    style = GENERAL
+    if args.personal:
+        state.personal = args.personal
+        style = personal.style_for(home(), args.personal)
+        if not personal.has_style(home()):
+            raise _Refused("--personal: nothing was learned yet (put your files into the material folder and press "
+                           "'style learn' in the page)")
+        if args.personal == "neural" and not model.available(style.model):
+            raise _Refused("--personal neural: no model of your own was trained yet (the page trains one when there is "
+                           "enough material); --personal rule draws by the numbers that were learned")
+
+    if strength == "all":
+        if args.output:
+            raise _Refused("with all, a file is written for each strength, and -o cannot name them")
+        stem = default_name(path.name)[:-len(".mid")]
+        jobs = [(one, path.with_name(f"{stem}_{one}.mid")) for one in INTENSITIES]
+    else:
+        target = Path(args.output) if args.output else path.with_name(default_name(path.name))
+        if not re.search(r"\.midi?$", target.name, re.IGNORECASE):
+            target = target.with_name(target.name + ".mid")
+        jobs = [(strength, target)]
+    for _, target in jobs:
+        if same_file(target, path):
+            raise _Refused(f"{target} is the source file: the source is never written over")
+        if not target.parent.is_dir():
+            raise _Refused(f"{target.parent}: no such folder")
+
+    # Everything is computed before anything is written, so that a failure leaves no half of the files.
+    results = []
+    for one, target in jobs:
+        state.intensity = one
+        lanes = apply_render(state, render(doc, state, style=style, responses=responses))
+        results.append((one, target, lanes, write_midi(data, dataclasses.replace(state, lanes=lanes))))
+    for place, (one, target, lanes, written) in enumerate(results):
+        try:
+            target.write_bytes(written)
+        except OSError as error:
+            raise _Refused(f"{target}: cannot be written ({error.strerror or error}); is it open in another program?") from error
+        print(f"wrote {target}  ({one})")
+        if place > 0:
+            continue  # the tracks are said once
+        for number in sorted(tracks):
+            id = id_of[number]
+            track = state.tracks[id]
+            written = [f"{a} (CC{state.cc[a]}): {len(lanes[id][a].events)} events"
+                       for a in ATTRS if track.use[a] and not track.freeze[a]]
+            kept = [a for a in ATTRS if track.freeze[a]]
+            name = doc.tracks[number - 1].name or "(no name)"
+            print(f"  {number}  {name}, {_instrument(state, id)}:  {', '.join(written)}"
+                  + (f"; kept as the file has it: {', '.join(kept)}" if kept else ""))
+    return 0
+
+
+def _serve(args) -> int:
+    if not 1 <= args.port <= 65535:
+        raise _Refused(f"--port {args.port}: a port is a number between 1 and 65535 (the usual one is {DEFAULT_PORT})")
+    opened = _open(args.file)[0] if args.file else None  # read once here, so that a file that is none is said now
+    try:
+        server = make_server(args.port, opened)
+    except OSError as error:
+        raise _Refused(f"port {args.port} cannot be used ({error.strerror or error}); "
+                       f"is another string-emotizer running? --port takes another") from error
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    print(f"String Emotizer: {url}   (Ctrl+C ends it)", flush=True)
+    if not args.no_open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("ended")
+    finally:
+        server.server_close()
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    _utf8_output()
+    parser = build_parser()
+    args = parser.parse_args(shorthand(sys.argv[1:] if argv is None else argv))
+    if args.command is None:
+        parser.print_usage(sys.stderr)
+        return 2
+    try:
+        return {"serve": _serve, "list": _list, "render": _render}[args.command](args)
+    except _Refused as refused:
+        print(f"string-emotizer: {refused}", file=sys.stderr)
+        return 2

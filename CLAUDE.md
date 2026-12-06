@@ -1,0 +1,191 @@
+# emotizer
+
+Programs that draw expression onto MIDI performances, one sub-project for each family of
+instruments. The first is **emotizer-strings** (`string/`; the Python package is called
+`string-emotizer`): it draws three controller curves onto the string tracks of a MIDI file,
+shows them in a browser page like a DAW, plays them, saves the file, and does the same from one
+command.
+
+- **E**, expression, CC11: volume.
+- **M**, modulation, CC1: which dynamic layer the instrument plays, so the timbre changes with it.
+- **V**, vibrato, CC21.
+
+`string/README.md` (Korean) says how the program is used; `string/docs/render-research.md` says
+what the curves rest on and what was tried; `string/docs/licenses.md` says where everything that
+is shipped comes from.
+
+## What the program does, in the terms the code uses
+
+- **One combined dynamics curve for a track**, divided when both E and M are in use: the slow
+  movement goes to M (the large flow), the detail (the shape of single notes, opening and closing
+  the sound) to E. With only one of them in use the whole curve is written to that one. This is
+  one formula, not tuned to any sample library.
+- **Use and freeze**, for each of E, M and V of each track. A render writes, for a track that is
+  on: frozen: untouched; use on: replaced; use off and not frozen: cleared. A track that is off
+  or removed is saved as it was imported.
+- **A file's own curves** on E's, M's or V's controller number are opened as *use on, freeze on*
+  (a single starting value is no curve).
+- **Notes that are no music take no part in anything that is computed**: key switches, a low note
+  put at 0 seconds to hold the place, notes outside the instrument's range (`notes.py`,
+  `Track.aside`; `render/features.py`: `LOWEST`, `HIGHEST`). They are saved as they came, and the
+  page draws them grey.
+- **Solo and section.** A track is one player or a section (guessed, and a toggle), and the
+  piece's `solo_contrast` (0..1; the page calls it "solo emphasis"; 0, the default: no
+  difference) says how much a solo is emphasised. Sections among themselves are drawn the same
+  whatever it is.
+- **A library for each track.** A sample library is measured from a WAV the user bounces of a
+  probe MIDI (`measure.py`, `libraries.py`); a render then writes that track's curves through
+  the library's tables, so that the library answers evenly. "generic" is no library in particular.
+- **A personal style.** MIDI files the user drew curves into (`<home>/personal/material/`) give
+  the numbers a render draws by (`personal.py`, `render/style.py`), and with enough of them a
+  model taught further on them (`research/train_personal.py`), kept only when it beats the
+  general model on files that were set aside.
+- **The preview** plays with a small synthesizer or with MuseScore's SoundFont
+  (`soundfonts/MuseScore_General.sf3`), where E, M and V go to the controllers that do the same
+  in that SoundFont (CC11, CC2 of its "Expr." presets, CC1). The saved file's controller numbers
+  are not changed by it.
+
+## What nobody has checked yet
+
+Be plain about these when you report, and do not claim more than was run:
+
+- **Nobody has judged the curves by ear.** The division between M and E, the strengths, the
+  levels, the vibrato rules and the solo emphasis are first choices that listening must settle.
+  The playback was only measured (louder and brighter where the curves are high, no clipping).
+- **No real sample library was ever measured**: the measuring was checked on a synthetic one.
+- **The personal style was never learned from a person's real set of files.**
+- The page was looked at in Edge and Chrome only; `kill.sh` was never run on macOS or Linux; the
+  English and Japanese of the page were not read by native speakers.
+
+## Commands
+
+```
+cd string
+run.bat [file.mid] [port]                 the page in the browser (run.sh on macOS and Linux); the usual port is 5858
+kill.bat [list] [port ...]                ends the servers that are running (kill.sh on macOS and Linux)
+uv run string-emotizer serve [file.mid] [--port 5858] [--no-open]
+uv run string-emotizer list <file.mid>    the tracks: number, name, guessed instrument, solo or section, notes, the file's own curves
+uv run string-emotizer render <file.mid> 1:EV 2:EM 3:V aggressive
+                                          renders those attributes of those tracks into <name>_emo.mid
+                                          (all: a file for each strength; -o, --freeze 2:M,3:E, --inst 1=vn1, --cc V=2,
+                                          --solo 1 --section 2 --contrast 0.5, --library "1=Name", --personal rule|neural)
+uv run pytest                             the Python tests (about 540, 70 seconds)
+node --test "web-tests/*.test.js"         the page's pure parts (Node is used for nothing else)
+node tools/dev/page_check.mjs "http://127.0.0.1:5861/?demo=render" --wait=3 --shot=<png> --eval="emotizer.S.doc.tracks.length" --click="#play" --key=Space
+                                          the page in a headless Edge or Chrome: a picture, values, what the console complained of
+
+cd research                               the research environment (its own pyproject; PyTorch; uv makes it on first use)
+uv run python fetch_data.py               fetches MID-FiLD (MIT), the data the general model learned from
+uv run python train_dynamics.py --name <run> --epochs 36 --hidden 64 --dropout 0.3
+                                          trains the general model (runs/dynamics/<run>/: scores, pictures, dynamics.onnx, .json, model.pt)
+uv run python look.py ../samples/<piece>.mid --from 0 --to 60 --out <png>
+                                          what the engine means for a piece: notes, roles, curves, the arc
+uv run python robustness.py               every file of MID-FiLD through read, render, write, read again
+uv run python train_personal.py --home <user folder>
+                                          a personal model from <user folder>/personal/material/ (the page's button runs this)
+```
+
+A new general model goes into the program by copying a run's `dynamics.onnx` and `dynamics.json`
+into `string/models/`, and its `model.pt` there as `dynamics.pt` (the three belong together: a
+personal model's training begins from the weights). A model made for another list of features
+(`render/features.py: FEATURES`) is not used; a plainer stand-in engine renders then.
+
+**Look at the page without touching the user's own data or server**: start a server on another
+port with `STRING_EMOTIZER_HOME=<a scratch folder>` (the tests do the same), for example
+`STRING_EMOTIZER_HOME=/tmp/emo uv run string-emotizer samples/grieg-aases-death.mid 5861 --no-open`.
+A server reads its Python code once: restart it after changing Python; the page's files are read
+anew at every reload.
+
+## Layout
+
+```
+string/
+  pyproject.toml, uv.lock   the environment: Python 3.12, mido, numpy, onnxruntime; pytest
+  src/string_emotizer/
+    midi_io.py        bytes <-> Document: parse_midi, write_midi (untouched chunks byte for byte), doc_to_json
+    notes.py          which notes of a track are no music whatever the instrument
+    tempo.py, meter.py    ticks <-> seconds; where the bars begin
+    instruments.py    which of the five instruments a track is; one player or a section
+    project.py        ProjectState and its rules: default_state, groups, apply_render, retarget, JSON
+    curves.py         a computed curve as controller events
+    naming.py         save names and incremental numbers
+    userdata.py       where what the user makes is kept (string/user/, or STRING_EMOTIZER_HOME)
+    measure.py        a library measured: the probe MIDI, a WAV read, what each controller did, the tables
+    libraries.py      the libraries on disk: add, put aside, bring back, delete, write a probe, measure
+    personal.py       a personal style: the material read, the numbers measured, the examples for a model
+    messages.py       what the server says to the page, in Korean, English and Japanese
+    render/__init__.py    render(): groups -> engine -> events, each track's through its library's tables
+    render/engine.py      model shape + role level and width + the piece's arc; vibrato rules; solo against section
+    render/analysis.py    the lines of a group, their roles for every moment, the arc of the whole
+    render/features.py    the rows the model is given (the training uses the same function)
+    render/model.py       the ONNX model (the general one, or one in a folder) and where its curve stands
+    render/style.py       Style: the numbers a render draws by (the general ones, or a person's own)
+    render/split.py       the strength of a render; the combined curve divided between M and E
+    render/standin.py     the simple engine that renders when the model file is missing
+    server.py         the page's server: 127.0.0.1 only, refuses other sites, keeps nothing between requests
+    cli.py            serve, list, render
+  web/                the page, plain ES modules, no build step: index.html, style.css, app.js (state, controls),
+                      draw.js (canvases), geometry.js (pure), sound.js (playback), soundfont.js (pure),
+                      i18n.js (every sentence, three languages), tips.js (help balloons), api.js, theme.js
+  models/             dynamics.onnx, dynamics.json, dynamics.pt
+  soundfonts/         MuseScore_General.sf3 with its licence
+  samples/            twelve public string pieces; SOURCES.md says from where
+  tests/, web-tests/  pytest; node --test
+  tools/dev/page_check.mjs   the page in a headless browser
+  docs/               render-research.md, licenses.md
+  research/           datasets (data/, not in git), training and looking (runs/, not in git)
+  user/               what a user made: measured libraries, a personal style (not in git)
+  run.bat, run.sh, kill.bat, kill.sh
+```
+
+## Rules
+
+- **One runtime: Python**, managed by uv. The page is plain JavaScript without a build step or npm
+  packages; Node is used only to test the page's pure parts and to drive a headless browser.
+- **A performance goes nowhere.** The server listens on 127.0.0.1 only; rendering and saving use
+  no network. The network is used when packages are fetched at setup (and the research
+  environment, the first time a personal model is trained). Recordings of a library and a
+  user's own files stay in `string/user/`, which is not in git: never commit anything from it.
+- **The source MIDI file is never written over.**
+- **Rendering has no randomness**: the same file and settings give the same curves.
+- **Licences.** What is shipped or fetched allows commercial use and redistribution (MIT, BSD,
+  Apache-2.0, CC0, CC BY); where each thing comes from goes into `string/docs/licenses.md`.
+  Material under other terms is read for ideas only, and code without a licence is not copied.
+- **The server deletes only a library's own folder**, and shows only the program's own folders in
+  the file manager. It answers its own page only (Host, Origin, Sec-Fetch-Site are checked).
+- **The page speaks Korean, English and Japanese.** No sentence is written into the page's
+  scripts or HTML: it goes into `web/i18n.js` under a key in all three languages and is said with
+  `t('key', {…})` (in HTML: `data-i18n`, and `data-tip` for a help balloon). What the server says
+  to the page goes into `messages.py` the same way. Tests hold both lists complete and in step
+  with the page. No `title` attributes: a control's help is its balloon. The command line speaks English.
+- **Every colour is a token** at the top of `web/style.css`, once for the dark and once for the
+  light theme; the canvases are drawn with the same tokens, and a track's colour is
+  `trackColor(number, light)` in `geometry.js`.
+- What a module that has nothing to do with strings knows (MIDI in and out, the page's frame)
+  stays free of string knowledge, so that it can be shared when a second emotizer comes.
+- Comments say what a thing is and why, in plain English.
+
+## How to work here
+
+- Write the test first, see it fail, then the code; run `uv run pytest` and the node tests after
+  every change. Look at a change to the page in a headless browser (`page_check.mjs`) and say
+  what you saw.
+- The person you work for judges a render by ear and eye, in a DAW. Say which bars changed and
+  what was decided without being asked; expect corrections by bar number. You cannot hear: say
+  so, and say what you measured instead.
+- When a number is a choice (a strength, a level, a threshold), put it where it can be found and
+  changed (a named constant with a comment that says where it is from), and say that it is one.
+- Ask before pushing, publishing or deleting; never commit a user's own material or recordings.
+
+## Improving it
+
+- **The general model**: `research/train_dynamics.py` (the features are `render/features.py`,
+  shared by training and rendering, so the two cannot drift apart). The data is the bottleneck:
+  the model beats the "mean shape" baseline only by a little. More, and more varied, curves
+  drawn by people are what would help most.
+- **The engine's numbers**: `render/engine.py` (levels, widths, the arc, vibrato, solo and
+  section), `render/split.py` (strengths, the division of M and E), `notes.py`.
+- **A library**: measure it in the page (the dialog says how); what was measured lies in
+  `string/user/libraries/<name>/library.json`. The measuring itself is `measure.py`.
+- **A person's style**: put their files into `string/user/personal/material/`, learn the rules,
+  and with enough material train the model; `personal.py` says what is measured and how.

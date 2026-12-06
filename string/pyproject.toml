@@ -1,0 +1,30 @@
+# The String Emotizer. Everything that runs is this one Python package: the server of the page,
+# MIDI in and out, the render engine and the command line. `uv run string-emotizer` makes the
+# environment from this file and uv.lock on its first run (uv fetches Python itself).
+[project]
+name = "string-emotizer"
+version = "0.1.0"
+description = "Draws expression (CC11), modulation (CC1) and vibrato (CC21) curves onto the string tracks of a MIDI file"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    # reads and writes Standard MIDI Files (MIT)
+    "mido>=1.3,<2",
+    # the curves (BSD-3-Clause)
+    "numpy>=2,<3",
+    "onnxruntime>=1.20,<2",
+]
+
+[project.scripts]
+string-emotizer = "string_emotizer.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

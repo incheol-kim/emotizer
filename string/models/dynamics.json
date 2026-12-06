@@ -1,0 +1,124 @@
+{
+ "features": [
+  "sounding",
+  "since_onset",
+  "to_end",
+  "note_length",
+  "place_in_note",
+  "pitch_from_mean",
+  "pitch_in_range",
+  "rest_before",
+  "rest_after",
+  "since_last_note",
+  "until_next_note",
+  "place_in_phrase",
+  "phrase_length",
+  "since_phrase_start",
+  "to_phrase_end",
+  "interval_from_previous",
+  "interval_to_next",
+  "bar_sin",
+  "bar_cos",
+  "from_piece_start",
+  "to_piece_end",
+  "tempo",
+  "notes_together",
+  "role_main_melody",
+  "role_sub_melody",
+  "role_pad",
+  "role_bass",
+  "family_violin",
+  "family_viola",
+  "family_cello",
+  "family_bass",
+  "style_travel",
+  "style_width"
+ ],
+ "frame_hz": 20,
+ "what": "the shape of a string line's combined dynamics curve (0..1 between its low and high), a frame each",
+ "trained on": "MID-FiLD's string samples (Ryu et al., AAAI 2024; github.com/pozalabs/MID-FiLD; MIT)",
+ "trained by": "string/research/train_dynamics.py --epochs 36 --hidden 64 --layers 2 --dropout 0.3 --together 0.0 --members 4 --seed 1",
+ "standing": {
+  "mean": 0.581,
+  "low": 0.335,
+  "high": 0.771,
+  "drawn_low": 0.145,
+  "drawn_high": 0.984
+ },
+ "scores on the 220 test samples (error: mean distance where notes sound; correlation with the drawn curve)": {
+  "model, told how lively each drawn curve is": {
+   "error": 0.16010917723178864,
+   "correlation": 0.5750296018756815,
+   "range": 0.5626711249351501
+  },
+  "model, asked for the usual liveliness": {
+   "error": 0.19418185949325562,
+   "correlation": 0.4763413030374512,
+   "range": 0.5626779198646545
+  },
+  "flat line": {
+   "error": 0.24051701678372542,
+   "correlation": 0.0,
+   "range": 0.0
+  },
+  "mean shape over a sample": {
+   "error": 0.20029452274376006,
+   "correlation": 0.4354087083836743,
+   "range": 0.470427812047055
+  },
+  "stand-in engine": {
+   "error": 0.25207691322111814,
+   "correlation": 0.3309553570199984,
+   "range": 0.9962157197929075
+  },
+  "model by role (told how lively)": {
+   "main_melody": {
+    "samples": 99,
+    "error": 0.15687744319438934,
+    "correlation": 0.5374500372340313,
+    "range": 0.54681795835495
+   },
+   "sub_melody": {
+    "samples": 96,
+    "error": 0.1659860759973526,
+    "correlation": 0.5689004558412941,
+    "range": 0.5596339106559753
+   },
+   "pad": {
+    "samples": 14,
+    "error": 0.14011451601982117,
+    "correlation": 0.7651766484283286,
+    "range": 0.6587433815002441
+   },
+   "bass": {
+    "samples": 11,
+    "error": 0.16335326433181763,
+    "correlation": 0.7247310807018186,
+    "range": 0.6095824241638184
+   }
+  },
+  "the prediction at the usual liveliness, where notes sound: mean, 5th and 95th of 100": [
+   0.581,
+   0.335,
+   0.771
+  ],
+  "liveliness of the training curves (travel, width) at 25, 50, 60, 75 of 100": [
+   [
+    0.239,
+    0.188
+   ],
+   [
+    0.336,
+    0.222
+   ],
+   [
+    0.388,
+    0.233
+   ],
+   [
+    0.486,
+    0.251
+   ]
+  ]
+ }
+}

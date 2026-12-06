@@ -1,0 +1,308 @@
+/* The String Emotizer's page: a working surface like a DAW's, dense and quiet, so that the curves
+   are what is seen. Two themes, the same in everything but their colours:
+   - dark (as it began): the ground the curves are drawn on is the darkest thing on the page;
+   - light: that ground is the brightest, a cool white like the paper of a score, and the panels
+     around it a shade greyer. Tracks have darker colours there (geometry.js), since a thin curve
+     in a pastel is lost on white.
+   <html data-theme="dark|light"> says which (theme.js sets it before anything is drawn).
+   Every colour of the page is one of these; the canvases are drawn with them too (draw.js). */
+:root {
+  color-scheme: dark;
+  --bg: #14161a;
+  --panel: #1b1e24;
+  --panel-2: #22262e;
+  --field: #101216;
+  --message: #171a1f;
+  --line: #2c313b;
+  --line-strong: #4a5160;
+  --text: #d5d9e0;
+  --dim: #8a909c;
+  --accent: #e0a458;
+  --accent-ink: #1a1408;
+  --accent-text: #e0a458;
+  --bad: #e06c5a;
+  --good: #9fc98a;
+  --divider: #0d0f12;
+  --divider-hover: #3a4150;
+  --playhead: #f2f2f2;
+  --pill-on: #3b4352;
+  --pill-on-line: #56607a;
+  --pill-on-text: #fff;
+  --on: #4f8a5b;
+  --freeze: #5b7fb8;
+  --solo: #8a6fb8;
+  --chip-on: #c9ced8;
+  --chip-on-text: #111;
+  --on-track: #111;
+  --tip: #000d;
+  --tip-line: #555;
+  --tip-text: #d5d9e0;
+  --balloon: #2f3644;
+  --balloon-text: #eef1f6;
+  --balloon-line: #5b6479;
+  --veil: #000a;
+  --backdrop: #0008;
+  --shadow: #0009;
+  --grid: #262a33;
+  --grid-strong: #343a46;
+  --ruler: #1b1e24;
+  --ruler-text: #8a909c;
+  --note-aside: #8a909c;
+  --note-alpha: 0.55;
+  --curve-ghost: #f1f3f6;
+  --role-main_melody: #e0a458;
+  --role-sub_melody: #6fb1e0;
+  --role-pad: #9fb3c8;
+  --role-bass: #8fcf7a;
+  --left: 404px;
+  font-size: 13px;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fbfcfe;
+  --panel: #eef1f5;
+  --panel-2: #ffffff;
+  --field: #ffffff;
+  --message: #f4f6f9;
+  --line: #d2d8e1;
+  --line-strong: #a9b2c0;
+  --text: #1c2330;
+  --dim: #5b6474;
+  --accent: #e0a458;
+  --accent-ink: #1a1408;
+  --accent-text: #96580a;
+  --bad: #bf3a26;
+  --good: #2c7a32;
+  --divider: #dfe3ea;
+  --divider-hover: #b9c1cd;
+  --playhead: #1c2330;
+  --pill-on: #4a5870;
+  --pill-on-line: #4a5870;
+  --pill-on-text: #fff;
+  --on: #3a8a4c;
+  --freeze: #3f6fb5;
+  --solo: #7a56b0;
+  --chip-on: #4a5870;
+  --chip-on-text: #fff;
+  --on-track: #fff;
+  --tip: #1c2330f2;
+  --tip-line: #1c2330;
+  --tip-text: #fff;
+  --balloon: #1c2330;
+  --balloon-text: #ffffff;
+  --balloon-line: #1c2330;
+  --veil: #1c233099;
+  --backdrop: #1c233055;
+  --shadow: #1c233040;
+  --grid: #e9edf2;
+  --grid-strong: #cfd6e0;
+  --ruler: #eef1f5;
+  --ruler-text: #5b6474;
+  --note-aside: #9aa3b2;
+  --note-alpha: 0.8;
+  --curve-ghost: #1c2330;
+  --role-main_melody: #cf8a24;
+  --role-sub_melody: #2f8fd6;
+  --role-pad: #8b9cb1;
+  --role-bass: #4fa43f;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text);
+  font-family: "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  user-select: none; overflow: hidden;
+}
+/* Japanese in a Japanese face (in the Korean one its kana stand too far apart) */
+html[lang="ja"] body { font-family: "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px;
+  padding: 3px 9px; cursor: pointer;
+}
+button:hover { border-color: var(--line-strong); }
+button:disabled { opacity: .45; cursor: default; }
+/* (what is switched off hears no pointer, so that the balloon of what holds it can say why) */
+button:disabled, input:disabled, select:disabled { pointer-events: none; }
+.tipwrap { display: inline-flex; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button.primary:hover { filter: brightness(1.08); }
+input[type=text], input[type=number], select {
+  background: var(--field); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px;
+}
+input:focus, select:focus, button:focus-visible { outline: 1px solid var(--accent-text); outline-offset: 0; }
+input.cc { width: 46px; }
+input.bad { border-color: var(--bad); }
+.dim { color: var(--dim); }
+
+#controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
+  padding: 7px 10px; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+#controls .group { display: flex; align-items: center; gap: 6px; }
+#controls .group.right { margin-left: auto; }
+#brand { font-weight: 700; letter-spacing: .01em; color: var(--text); white-space: nowrap; }
+#github { display: inline-flex; align-items: center; color: var(--dim); border-radius: 50%; }
+#github:hover, #github:focus-visible { color: var(--text); }
+#github:focus-visible { outline: 1px solid var(--accent-text); outline-offset: 2px; }
+#controls label { display: flex; align-items: center; gap: 4px; color: var(--dim); white-space: nowrap; }
+#file-name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#clock { font-variant-numeric: tabular-nums; min-width: 58px; text-align: right; }
+#save-name { width: 190px; }
+#save-folder { width: 200px; }
+#play { min-width: 34px; }
+
+#message {
+  min-height: 22px; padding: 3px 12px; color: var(--dim);
+  border-bottom: 1px solid var(--line); background: var(--message);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#message.bad { color: var(--bad); }
+#message.good { color: var(--good); }
+
+#stage { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.row { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+.row > .left {
+  flex: 0 0 var(--left); width: var(--left); padding: 5px 8px;
+  background: var(--panel); border-right: 1px solid var(--line); overflow: hidden;
+}
+.row > .right { position: relative; flex: 1; min-width: 0; }
+.row canvas { display: block; width: 100%; height: 100%; }
+#ruler-row { height: 50px; flex: none; }
+#ruler-row .left.head { color: var(--dim); display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+#ruler-row .left.head .line { display: flex; align-items: center; }
+#ruler { cursor: pointer; }
+#role-legend { margin-left: 10px; font-size: 11px; white-space: nowrap; }
+#role-legend[hidden] { display: none; }
+#role-legend i { display: inline-block; width: 12px; height: 4px; margin: 0 3px 2px 8px; vertical-align: middle; border-radius: 1px; }
+#role-legend i.main_melody { background: var(--role-main_melody); }
+#role-legend i.sub_melody { background: var(--role-sub_melody); }
+#role-legend i.pad { background: var(--role-pad); }
+#role-legend i.bass { background: var(--role-bass); }
+#tracks { overflow-y: auto; overflow-x: hidden; flex: 0 1 auto; max-height: 55%; scrollbar-width: thin; }
+#lanes { overflow-y: auto; overflow-x: hidden; flex: 1 1 0; min-height: 80px; scrollbar-width: thin; }
+#divider { height: 5px; flex: none; background: var(--divider); cursor: row-resize; border-bottom: 1px solid var(--line); }
+#divider:hover { background: var(--divider-hover); }
+#scroll-row { flex: none; height: 30px; }
+#scroll-row .left { display: flex; align-items: center; }
+#hscroll { height: 100%; overflow-x: scroll; overflow-y: hidden; scrollbar-width: thin; }
+#hscroll-inner { height: 1px; }
+#playhead {
+  position: absolute; top: 0; bottom: 30px; width: 1px; background: var(--playhead); opacity: .8;
+  pointer-events: none; left: 0; display: none;
+}
+
+/* a track row */
+.track.row { height: 62px; }
+.track.off .left, .track.off .right { opacity: .5; }
+.track .title { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.track .number {
+  flex: none; width: 20px; height: 20px; border-radius: 4px; display: grid; place-items: center;
+  font-weight: 700; color: var(--on-track); font-size: 12px;
+}
+.track .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track select { padding: 1px 3px; max-width: 108px; }
+.track select.guessed { font-style: italic; color: var(--accent-text); }
+.toggles { display: flex; align-items: center; gap: 3px; }
+.toggles .label { color: var(--dim); margin: 0 2px 0 6px; font-size: 11px; }
+.toggles .label:first-child { margin-left: 0; }
+.pill {
+  min-width: 22px; padding: 1px 6px; border-radius: 10px; font-size: 11px; font-weight: 600;
+  background: transparent; border: 1px solid var(--line); color: var(--dim);
+}
+.pill.on { background: var(--pill-on); color: var(--pill-on-text); border-color: var(--pill-on-line); }
+.pill.onoff.on { background: var(--on); border-color: var(--on); }
+.pill.freeze.on { background: var(--freeze); border-color: var(--freeze); }
+.pill:disabled { opacity: .35; }
+
+/* an E/M/V view row */
+.lane.row { height: 132px; }
+.lane .left { display: flex; flex-direction: column; gap: 6px; }
+.lane .line { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; }
+.lane .remove { margin-left: auto; padding: 0 7px; }
+.chip {
+  min-width: 22px; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700;
+  background: transparent; border: 1px solid var(--line); color: var(--dim);
+}
+.chip.on { color: var(--on-track); border-color: transparent; }
+.chip.all.on, .chip.attr.on { background: var(--chip-on); color: var(--chip-on-text); }
+
+#manage-panel {
+  position: absolute; z-index: 20; min-width: 300px; max-height: 60vh; overflow: auto;
+  background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 6px; padding: 8px;
+  box-shadow: 0 8px 30px var(--shadow);
+}
+#manage-panel .item { display: flex; align-items: center; gap: 8px; padding: 3px 2px; }
+#manage-panel .item.removed .name { color: var(--dim); text-decoration: line-through; }
+#manage-panel .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#manage-panel p { margin: 2px 2px 8px; color: var(--dim); }
+#manage-panel .number { color: var(--on-track); border-radius: 4px; padding: 0 6px; font-weight: 700; }
+
+#tip {
+  position: fixed; z-index: 30; pointer-events: none; padding: 2px 7px; border-radius: 4px;
+  background: var(--tip); border: 1px solid var(--tip-line); color: var(--tip-text); font-size: 12px; white-space: nowrap;
+}
+#drop-hint {
+  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center;
+  background: var(--veil); color: #fff; font-size: 22px; border: 3px dashed var(--accent);
+}
+#drop-hint[hidden], #manage-panel[hidden], #tip[hidden] { display: none; }
+
+/* solo or section, the library of a track, the difference between solo and section */
+.pill.solo { min-width: 38px; }
+.pill.solo.on { background: var(--solo); border-color: var(--solo); color: #fff; }
+select.library { margin-left: auto; max-width: 112px; padding: 1px 3px; font-size: 11px; }
+select.library.other { color: var(--accent-text); }
+#solo-contrast { width: 84px; accent-color: var(--accent); }
+#volume { width: 76px; accent-color: var(--accent); }
+#sound { padding: 2px 4px; }
+#solo-contrast-value { min-width: 28px; font-variant-numeric: tabular-nums; color: var(--text); }
+#personal select { padding: 2px 4px; }
+#personal.learning #learn-neural { border-color: var(--accent-text); }
+
+/* the libraries */
+dialog {
+  width: min(680px, 92vw); max-height: 88vh; overflow: auto; padding: 16px 18px;
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 8px;
+  box-shadow: 0 12px 50px var(--shadow); user-select: text;
+}
+dialog::backdrop { background: var(--backdrop); }
+dialog h2 { margin: 0 0 6px; font-size: 16px; }
+dialog p { margin: 4px 0 10px; }
+dialog fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; padding: 8px 12px 10px; }
+dialog fieldset[hidden] { display: none; }
+dialog legend { color: var(--dim); padding: 0 6px; }
+dialog fieldset > label { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+dialog ol { margin: 4px 0; padding-left: 20px; }
+dialog li { margin: 6px 0; line-height: 1.5; }
+dialog code { background: var(--message); border: 1px solid var(--line); padding: 0 4px; border-radius: 3px; }
+dialog .line { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; }
+dialog .line.end { justify-content: flex-end; }
+#library-name { flex: 1; }
+#library-list .library-row { display: flex; align-items: center; gap: 8px; padding: 4px 2px; border-bottom: 1px solid var(--line); }
+#library-list .library-row .name { font-weight: 600; min-width: 120px; }
+#library-list .library-row .measured { flex: 1; color: var(--dim); }
+#library-message { min-height: 18px; color: var(--dim); }
+#library-message.bad { color: var(--bad); }
+#library-message.good { color: var(--good); }
+#measure-result table { border-collapse: collapse; margin-top: 6px; }
+#measure-result td, #measure-result th { padding: 2px 10px 2px 0; text-align: left; font-weight: 400; }
+#measure-result th { color: var(--dim); }
+#measure-result .none { color: var(--bad); }
+
+/* a help balloon (tips.js): beside the thing it speaks of, its point showing at it */
+#balloon {
+  position: fixed; z-index: 60; max-width: 340px; padding: 7px 11px; border-radius: 8px;
+  background: var(--balloon); color: var(--balloon-text); border: 1px solid var(--balloon-line);
+  box-shadow: 0 6px 22px var(--shadow); font-size: 12px; line-height: 1.55;
+  pointer-events: none; user-select: none; white-space: normal; overflow-wrap: anywhere;
+}
+#balloon[hidden] { display: none; }
+#balloon::before {
+  content: ''; position: absolute; left: var(--arrow, 50%); top: -6px; width: 10px; height: 10px; margin-left: -5px;
+  background: inherit; border-left: 1px solid var(--balloon-line); border-top: 1px solid var(--balloon-line);
+  transform: rotate(45deg);
+}
+#balloon.above::before { top: auto; bottom: -6px; transform: rotate(225deg); }
+#language { padding: 2px 4px; }

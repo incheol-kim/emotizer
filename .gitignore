@@ -1,0 +1,32 @@
+# Python: the environment is made again from pyproject.toml and uv.lock (uv sync)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node is used only for the page's tests; there are no npm dependencies
+node_modules/
+
+# What the tools make on the way: may be deleted at any time
+temp/
+
+# The owner's own material (MIDI files and notes that are not to be published)
+private-only/
+
+# What the owner makes with the program (libraries measured, the material and the model of a
+# style of one's own, in string/user/) is kept in the private repository and left out of the
+# public one (tools/publish_public.py). A recording is too large for a repository.
+string/user/**/*.wav
+string/user/**/*.part
+
+# Research: datasets are fetched again by the scripts in string/research/, never committed
+string/research/data/
+string/research/runs/
+
+# editor backups
+*~
+.*.un~
+
+# What you make with the program (libraries you measured, the material and the model of a style
+# of your own) stays on your computer.
+string/user/
