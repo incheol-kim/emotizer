@@ -8,6 +8,8 @@ A collection of programs that draw expression onto MIDI performances.
 |---|---|---|
 | `string/` | **[String Emotizer](https://github.com/incheol-kim/emotizer/tree/main/string).** Draws expression (CC11), modulation (CC1) and vibrato (CC21) curves onto string tracks, with a trained model. You look, listen and save in the browser, or do it all in one command | A first version runs: the page, playback, saving, the command line, and an engine that draws with a trained model. Listening and refining remain |
 
+**Download:** if you do not use git, take the [zip file](https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip) (about 45 MB) and unpack it. The manual below says how to use it.
+
 ## Documents
 
 - **String Emotizer manual: <https://incheol-kim.github.io/emotizer/string/docs/manual.en.html>** (a quick start, every part of the page, pictures). The same manual is in the repository as one file, `string/docs/manual.en.html`

@@ -16,6 +16,8 @@ Fitting the curves to a library's response, and the personal style, have not bee
 
 ## Getting started
 
+**Getting it.** If you do not use git, download the [zip file](https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip) (about 45 MB) and unpack it. Run the program in the `string` folder of what you unpacked, as below (a double click on `run.bat` will do). For a newer version, download and unpack again, and move what you made (the folder `string/user/`) into the new folder. With git it is `git clone https://github.com/incheol-kim/emotizer.git`.
+
 ```
 run.bat                 the page opens in the browser (port 5858)
 run.bat 5860            on another port

@@ -72,8 +72,9 @@ stop: 멈춤
 
 <h3>준비</h3>
 <ol>
-  <li><a href="https://docs.astral.sh/uv/">uv</a>를 설치합니다. 필요한 것은 이것 하나입니다. Python과 나머지는 처음 실행할 때 uv가 받아 옵니다.</li>
-  <li><code>string</code> 폴더에서 <code>run.bat</code>을 실행합니다(macOS와 Linux에서는 <code>./run.sh</code>). 브라우저에 화면이 뜹니다.</li>
+  <li>프로그램을 받습니다. <a href="https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip">zip 파일</a>(약 45MB)을 내려받아 압축을 풉니다. git을 쓴다면 저장소를 clone해도 됩니다.</li>
+  <li><a href="https://docs.astral.sh/uv/">uv</a>를 설치합니다. 그 밖에 필요한 것은 없습니다. Python과 나머지는 처음 실행할 때 uv가 받아 옵니다.</li>
+  <li>풀린 폴더 안의 <code>string</code> 폴더에서 <code>run.bat</code>을 실행합니다(두 번 눌러도 됩니다. macOS와 Linux에서는 <code>./run.sh</code>). 브라우저에 화면이 뜹니다.</li>
 </ol>
 
 <h3>열고, 그리고, 듣고, 저장하기</h3>
@@ -555,6 +556,7 @@ kill.bat list           <span class="what">어떤 서버가 떠 있는지만 보
 kill.bat 5860           <span class="what">그 포트의 서버만 끕니다</span></code></pre>
 <p>macOS와 Linux에서는 같은 이름의 <code>./run.sh</code>와 <code>./kill.sh</code>를 똑같이 씁니다.</p>
 <ul>
+  <li><strong>프로그램은 zip 파일 하나로 받을 수 있습니다.</strong> <a href="https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip">여기서 내려받아</a> 압축을 풀면 됩니다. 새 판으로 바꿀 때는 다시 받아서 풀고, 전에 만든 것(<code>string/user/</code> 폴더)을 새 폴더로 옮깁니다.</li>
   <li><strong>필요한 것은 uv 하나입니다.</strong> 처음 실행할 때만 uv가 Python과 패키지를 받아 옵니다. uv가 없으면 <code>run.bat</code>이 설치하는 방법을 알려 줍니다.</li>
   <li><strong>MIDI 파일은 이 컴퓨터 밖으로 나가지 않습니다.</strong> 프로그램은 이 컴퓨터 안에서만 통하는 주소(127.0.0.1)로 뜨고, 그리기와 저장에 인터넷을 쓰지 않습니다.</li>
   <li><strong>끝낼 때</strong>는 실행한 창에서 <kbd>Ctrl</kbd>+<kbd>C</kbd>를 누르거나, 창을 찾을 수 없으면 <code>kill.bat</code>을 실행합니다. <code>kill.bat</code>은 String Emotizer만 끕니다.</li>

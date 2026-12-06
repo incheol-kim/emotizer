@@ -16,6 +16,8 @@ MIDI 파일의 현악 트랙마다 세 가지 CC 곡선을 그려 넣는 프로�
 
 ## 시작하기
 
+**받기.** git을 쓰지 않는다면 [zip 파일](https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip)(약 45MB)을 내려받아 압축을 풉니다. 풀린 폴더 안의 `string` 폴더에서 아래처럼 실행합니다(`run.bat`을 두 번 눌러도 됩니다). 새 판으로 바꿀 때는 다시 받아서 풀고, 전에 만든 것(`string/user/` 폴더)을 새 폴더로 옮깁니다. git을 쓴다면 `git clone https://github.com/incheol-kim/emotizer.git`입니다.
+
 ```
 run.bat                 브라우저에 화면이 뜹니다 (포트 5858)
 run.bat 5860            다른 포트로 띄웁니다

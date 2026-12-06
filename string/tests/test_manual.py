@@ -141,3 +141,12 @@ def test_the_readmes_say_the_same_things_in_three_languages(folder):
 def test_a_readme_leads_to_the_manual_in_its_language(name, manual):
     for folder in (STRING, STRING.parent):
         assert f"https://incheol-kim.github.io/emotizer/string/docs/{manual}>" in (folder / name).read_text(encoding="utf-8")
+
+
+def test_whoever_does_not_use_git_is_told_where_the_zip_is():
+    zip_file = "https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip"
+    for language in LANGUAGES:
+        assert source_of(language).count(zip_file) == 2, language  # in the quick start, and where starting is described
+    for folder in (STRING, STRING.parent):
+        for name in ("README.md", "README.en.md", "README.ja.md"):
+            assert zip_file in (folder / name).read_text(encoding="utf-8"), f"{folder.name}/{name}"

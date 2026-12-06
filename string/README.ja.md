@@ -16,6 +16,8 @@ MIDIファイルの弦楽トラックごとに、3種類のCCカーブを描き�
 
 ## はじめに
 
+**入手。** git を使わない場合は、[zip ファイル](https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip)（約45MB）をダウンロードして展開します。展開したフォルダの中の `string` フォルダで、下のように実行します（`run.bat` をダブルクリックしてもかまいません）。新しい版に替えるときは、もう一度ダウンロードして展開し、前に作ったもの（`string/user/` フォルダ）を新しいフォルダに移します。git を使う場合は `git clone https://github.com/incheol-kim/emotizer.git` です。
+
 ```
 run.bat                 ブラウザに画面が開きます（ポート 5858）
 run.bat 5860            別のポートで開きます

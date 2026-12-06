@@ -8,6 +8,8 @@ MIDI 연주에 표정을 그려 넣는 프로그램들의 모음입니다.
 |---|---|---|
 | `string/` | **[String Emotizer](https://github.com/incheol-kim/emotizer/tree/main/string).** 현악 트랙에 expression(CC11)·modulation(CC1)·vibrato(CC21) 곡선을 AI 기반으로 그려 줍니다. 브라우저에서 보고 듣고 저장하고, 명령 한 줄로도 됩니다 | 첫 판이 돌아갑니다: 화면, 재생, 저장, 명령, 학습한 모델로 그리는 엔진. 들어 보고 다듬는 일이 남았습니다 |
 
+**내려받기:** git을 쓰지 않는다면 [zip 파일](https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip)(약 45MB)을 받아 압축을 풀면 됩니다. 쓰는 법은 아래 설명서에 있습니다.
+
 ## 문서
 
 - **String Emotizer 설명서: <https://incheol-kim.github.io/emotizer/string/docs/manual.html>** (빠른 시작, 화면의 항목마다의 설명, 그림). 같은 것이 파일 하나로 `string/docs/manual.html`에 들어 있습니다

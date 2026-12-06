@@ -73,8 +73,9 @@ stop: Stop
 
 <h3>Before you begin</h3>
 <ol>
-  <li>Install <a href="https://docs.astral.sh/uv/">uv</a>. It is the only thing you need: uv fetches Python and the rest the first time the program runs.</li>
-  <li>In the <code>string</code> folder, run <code>run.bat</code> (<code>./run.sh</code> on macOS and Linux). The page opens in your browser.</li>
+  <li>Get the program: download the <a href="https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip">zip file</a> (about 45 MB) and unpack it. If you use git, clone the repository instead.</li>
+  <li>Install <a href="https://docs.astral.sh/uv/">uv</a>. Nothing else is needed: uv fetches Python and the rest the first time the program runs.</li>
+  <li>In the <code>string</code> folder of what you unpacked, run <code>run.bat</code> (a double click will do; <code>./run.sh</code> on macOS and Linux). The page opens in your browser.</li>
 </ol>
 
 <h3>Open, draw, listen, save</h3>
@@ -556,6 +557,7 @@ kill.bat list           <span class="what">only says which servers are running</
 kill.bat 5860           <span class="what">ends the server on that port alone</span></code></pre>
 <p>On macOS and Linux, <code>./run.sh</code> and <code>./kill.sh</code> are used the same way.</p>
 <ul>
+  <li><strong>The program can be had as one zip file.</strong> <a href="https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip">Download it</a> and unpack it. For a newer version, download and unpack again, and move what you made (the folder <code>string/user/</code>) into the new folder.</li>
   <li><strong>uv is all you need.</strong> uv fetches Python and the packages the first time only. Without uv, <code>run.bat</code> says how to install it.</li>
   <li><strong>Your MIDI files do not leave this computer.</strong> The program is reached only at an address of this computer (127.0.0.1), and drawing and saving use no network.</li>
   <li><strong>To end</strong>, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the window that started it, or run <code>kill.bat</code> if that window cannot be found. <code>kill.bat</code> ends only the String Emotizer.</li>

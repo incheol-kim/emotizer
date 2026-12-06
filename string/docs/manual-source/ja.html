@@ -73,8 +73,9 @@ stop: 停止
 
 <h3>準備</h3>
 <ol>
-  <li><a href="https://docs.astral.sh/uv/">uv</a> をインストールします。必要なのはこれだけです。Python などは、最初の実行時に uv が取得します。</li>
-  <li><code>string</code> フォルダで <code>run.bat</code> を実行します（macOS と Linux では <code>./run.sh</code>）。ブラウザに画面が開きます。</li>
+  <li>プログラムを入手します。<a href="https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip">zip ファイル</a>（約45MB）をダウンロードして展開します。git を使う場合は、リポジトリを clone してもかまいません。</li>
+  <li><a href="https://docs.astral.sh/uv/">uv</a> をインストールします。ほかに必要なものはありません。Python などは、最初の実行時に uv が取得します。</li>
+  <li>展開したフォルダの中の <code>string</code> フォルダで <code>run.bat</code> を実行します（ダブルクリックでもかまいません。macOS と Linux では <code>./run.sh</code>）。ブラウザに画面が開きます。</li>
 </ol>
 
 <h3>開いて、描いて、聴いて、保存する</h3>
@@ -556,6 +557,7 @@ kill.bat list           <span class="what">どのサーバーが動いている�
 kill.bat 5860           <span class="what">そのポートのサーバーだけを終了します</span></code></pre>
 <p>macOS と Linux では、同じ名前の <code>./run.sh</code> と <code>./kill.sh</code> を同じように使います。</p>
 <ul>
+  <li><strong>プログラムは zip ファイル1つで入手できます。</strong><a href="https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip">ここからダウンロード</a>して展開します。新しい版に替えるときは、もう一度ダウンロードして展開し、前に作ったもの（<code>string/user/</code> フォルダ）を新しいフォルダに移します。</li>
   <li><strong>必要なのは uv だけです。</strong>最初の実行時だけ、uv が Python とパッケージを取得します。uv がなければ、<code>run.bat</code> がインストールの方法を知らせます。</li>
   <li><strong>MIDIファイルは、このコンピューターの外に出ません。</strong>プログラムはこのコンピューターの中だけで通じるアドレス（127.0.0.1）で動き、描画と保存にインターネットを使いません。</li>
   <li><strong>終了するとき</strong>は、実行したウィンドウで <kbd>Ctrl</kbd>+<kbd>C</kbd> を押すか、ウィンドウが見つからなければ <code>kill.bat</code> を実行します。<code>kill.bat</code> は String Emotizer だけを終了します。</li>
