@@ -15,6 +15,7 @@
   --message: #171a1f;
   --line: #2c313b;
   --line-strong: #4a5160;
+  --separator: #5d6678;
   --text: #d5d9e0;
   --dim: #8a909c;
   --accent: #e0a458;
@@ -66,6 +67,7 @@
   --message: #f4f6f9;
   --line: #d2d8e1;
   --line-strong: #a9b2c0;
+  --separator: #9aa4b4;
   --text: #1c2330;
   --dim: #5b6474;
   --accent: #e0a458;
@@ -137,10 +139,18 @@ input.bad { border-color: var(--bad); }
 .dim { color: var(--dim); }
 
 #controls {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px 27px;
   padding: 7px 10px; background: var(--panel); border-bottom: 1px solid var(--line);
+  overflow: hidden; /* (cuts off the line before the first group of a row: see below) */
 }
-#controls .group { display: flex; align-items: center; gap: 6px; }
+#controls .group { position: relative; display: flex; align-items: center; gap: 6px; }
+/* A line between two groups of controls, so that the groups are told apart at a glance. It stands
+   in the middle of the gap before a group; before the first group of a row that is outside the
+   bar, where it is cut off, so a row never begins with a line. */
+#controls .group::before {
+  content: ''; position: absolute; left: -14px; top: 50%; width: 1px; height: 20px;
+  transform: translateY(-50%); background: var(--separator);
+}
 #controls .group.right { margin-left: auto; }
 #brand { font-weight: 700; letter-spacing: .01em; color: var(--text); white-space: nowrap; }
 #github { display: inline-flex; align-items: center; color: var(--dim); border-radius: 50%; }
