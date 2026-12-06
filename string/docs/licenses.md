@@ -1,8 +1,16 @@
 # 출처와 라이선스
 
+## 이 프로젝트의 라이선스
+
+**MIT**입니다. 전문은 저장소 맨 위의 `LICENSE`에 있습니다. 이 프로젝트에서 만든 것, 곧 코드와 문서, 그리고 여기서 학습한 모델(`string/models/`)에 적용됩니다.
+
+함께 들어 있는 다른 사람의 것(사운드폰트, GitHub 아이콘, 시험용 MIDI)은 아래에 적힌 각자의 라이선스를 그대로 따릅니다.
+
+## 다른 곳에서 온 것
+
 String Emotizer가 넣어 쓰거나 받아 쓰는 것들입니다. 연구에 참고만 한 자료(쓰지 않기로 한 것 포함)는 `render-research.md`에 있습니다.
 
-## 프로그램을 쓸 때 필요한 것
+### 프로그램을 쓸 때 필요한 것
 
 | 무엇 | 어디에 쓰나 | 라이선스 | 어떻게 오나 |
 |---|---|---|---|
@@ -14,17 +22,17 @@ String Emotizer가 넣어 쓰거나 받아 쓰는 것들입니다. 연구에 참
 
 정확한 버전은 `string/uv.lock`에 있습니다. 화면(`string/web/`)은 외부 라이브러리 없이 브라우저의 기능만 씁니다(사운드폰트를 읽고 재생하는 부분도 이 프로젝트에서 쓴 코드입니다).
 
-## 저장소에 들어 있는 것
+### 저장소에 들어 있는 것
 
 | 무엇 | 출처 | 라이선스 |
 |---|---|---|
 | `string/models/dynamics.onnx` (세기 모델) | 이 프로젝트에서 학습한 것(`string/research/train_dynamics.py`). 학습 자료는 **MID-FiLD** — Ryu, Rhyu, Yoon, Kim, Yang, Kim, "MID-FiLD: MIDI Dataset for Fine-Level Dynamics", AAAI 2024, `github.com/pozalabs/MID-FiLD` | 자료: MIT, Copyright (c) 2024 Pozalabs. 자료 자체는 저장소에 넣지 않았고, 학습할 때 받아 씁니다 |
 | `string/models/dynamics.pt` | 위 모델의 가중치(PyTorch 형식). 개인 스타일의 신경망 학습이 여기서 시작합니다 | 위와 같음 |
 | `string/soundfonts/MuseScore_General.sf3` (미리듣기의 "MuseScore" 소리, 40MB) | MuseScore_General v0.2 (2020-05-13), `ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/`에서 받은 그대로입니다(SHA-256 `5b85b6c2…0b6fa3`). FluidR3 (Frank Wen, 2000–02) → FluidR3Mono (Michael Cowgill, 2014–17) → MuseScore_General (S. Christian Collins, 2018–19), Temple Blocks: Ethan Winer, Drumline Cymbals: Michael Schorsch | MIT. 저작권 표시와 라이선스 전문은 같은 폴더의 `MuseScore_General_License.md`, 설명은 `MuseScore_General_Readme.md` |
-| 화면 왼쪽 위의 GitHub 아이콘 (`string/web/index.html` 안의 SVG) | GitHub의 Octicons (`github.com/primer/octicons`)의 mark-github | MIT. GitHub의 로고이며, GitHub 저장소로 가는 링크에만 씁니다 |
+| 화면 오른쪽 위의 GitHub 아이콘 (`string/web/index.html` 안의 SVG) | GitHub의 Octicons (`github.com/primer/octicons`)의 mark-github | MIT, Copyright (c) 2026 GitHub Inc. (허락 문구는 이 저장소의 `LICENSE`와 같은 MIT 전문입니다.) GitHub의 로고이며, GitHub 저장소로 가는 링크에만 씁니다 |
 | `string/samples/`의 MIDI 12개 | Mutopia Project(퍼블릭 도메인), OpenScore String Quartets(CC0-1.0). 파일마다의 출처는 `string/samples/SOURCES.md` | 퍼블릭 도메인 / CC0-1.0 |
 
-## 개발과 연구에만 쓰는 것
+### 개발과 연구에만 쓰는 것
 
 | 무엇 | 어디에 쓰나 | 라이선스 |
 |---|---|---|

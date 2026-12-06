@@ -148,7 +148,8 @@ string/
   user's own files stay in `string/user/`, which is not in git: never commit anything from it.
 - **The source MIDI file is never written over.**
 - **Rendering has no randomness**: the same file and settings give the same curves.
-- **Licences.** What is shipped or fetched allows commercial use and redistribution (MIT, BSD,
+- **Licences.** The project itself (code, documents, the models trained here) is under the MIT
+  licence (`LICENSE`). What is shipped or fetched allows commercial use and redistribution (MIT, BSD,
   Apache-2.0, CC0, CC BY); where each thing comes from goes into `string/docs/licenses.md`.
   Material under other terms is read for ideas only, and code without a licence is not copied.
 - **The server deletes only a library's own folder**, and shows only the program's own folders in

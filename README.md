@@ -11,3 +11,7 @@ MIDI 연주에 표정을 그려 넣는 프로그램들의 모음입니다. 악�
 - `string/README.md`: String Emotizer 쓰는 법
 - `string/docs/render-research.md`: render 엔진의 근거 (자료, 연구, 라이선스, 자료에서 본 것)
 - `string/docs/licenses.md`: 넣어 쓰거나 받아 쓰는 것들의 출처와 라이선스
+
+## 라이선스
+
+MIT입니다(`LICENSE`). 함께 들어 있는 다른 사람의 것(미리듣기용 사운드폰트 등)은 각자의 라이선스를 따르며, `string/docs/licenses.md`에 적혀 있습니다.
