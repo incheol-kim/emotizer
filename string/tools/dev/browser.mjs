@@ -72,15 +72,26 @@ export async function openPage(url, { width = 1600, height = 950, wait = 2 } = {
       complaints.push(`log: ${message.params.entry.text} (${message.params.entry.url || ''})`);
     }
   });
+  // (An answer that does not come within a minute is an error here, not a wait without end.)
   const send = (method, params = {}) => new Promise((resolve, reject) => {
-    waiting.set(++last, { resolve, reject });
-    socket.send(JSON.stringify({ id: last, method, params }));
+    const id = ++last;
+    const late = setTimeout(() => { waiting.delete(id); reject(new Error(`${method} was not answered within a minute`)); }, 60000);
+    waiting.set(id, { resolve: (value) => { clearTimeout(late); resolve(value); }, reject: (error) => { clearTimeout(late); reject(error); } });
+    socket.send(JSON.stringify({ id, method, params }));
   });
 
   const size = async (w, h) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
   const prepare = () => send('Runtime.evaluate', { expression: 'window.pause = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000))' });
+  // Kept in front and in focus: a headless page goes "hidden" after some seconds, and then its
+  // timers run once a second, it draws no frame, and a picture is waited for without end. Said
+  // again after every navigation (another site is another process, which knows nothing of it).
+  const awake = async () => {
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await send('Page.bringToFront');
+  };
   const go = async (to, seconds = wait) => {
     await send('Page.navigate', { url: to });
+    await awake();
     await pause(seconds);
     await prepare();
   };
@@ -136,6 +147,7 @@ export async function openPage(url, { width = 1600, height = 950, wait = 2 } = {
         const [x, y] = [Math.max(0, Math.floor(box[0])), Math.max(0, Math.floor(box[1]))];
         params.clip = { x, y, width: Math.ceil(box[0] + box[2]) - x, height: Math.ceil(box[1] + box[3]) - y, scale: 1 };
       }
+      await send('Page.bringToFront');
       const { data } = await send('Page.captureScreenshot', params);
       fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
       fs.writeFileSync(file, Buffer.from(data, 'base64'));
@@ -153,10 +165,6 @@ export async function openPage(url, { width = 1600, height = 950, wait = 2 } = {
   await send('Log.enable');
   await send('Page.enable');
   await size(width, height);
-  // Kept in front and in focus: a headless page goes "hidden" after some seconds, and then its
-  // timers run once a second and a longer check sees a page that has all but stopped.
-  await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  await send('Page.bringToFront');
   await go(url);
   return page;
 }

@@ -81,3 +81,31 @@ def test_bad_names(tmp_path, name):
                                          ("  take.mid  ", "take.mid")])
 def test_an_extension_is_added_and_blanks_around_go(tmp_path, name, final):
     assert resolve(tmp_path, name, False, None).final == final
+
+
+# --- a source that is itself one of the program's saves ---------------------------------------------
+
+@pytest.mark.parametrize("source, name", [
+    ("song_emo.mid", "song_emo_001.mid"),            # the next of its row, not song_emo_emo.mid
+    ("song_emo_001.mid", "song_emo_002.mid"),
+    ("song_emo_099.mid", "song_emo_100.mid"),
+    ("Song_EMO_007.MID", "Song_EMO_008.mid"),
+    ("song_emo_subtle.mid", "song_emo_subtle_001.mid"),              # what the command line wrote for a strength
+    ("song_emo_em-mild_v-subtle_003.mid", "song_emo_em-mild_v-subtle_004.mid"),
+    ("demo.mid", "demo_emo.mid"),                    # "emo" in a name is not "_emo" at its end
+    ("song_emo_draft.mid", "song_emo_draft_emo.mid"),
+    ("song_emo_12.mid", "song_emo_12_emo.mid"),      # a number of the row has three digits and more
+])
+def test_a_save_of_the_program_that_is_opened_goes_on_in_its_row(source, name):
+    assert default_name(source) == name
+
+
+def test_the_next_number_is_one_that_is_not_there(tmp_path):
+    source = tmp_path / "song_emo_001.mid"
+    for name in ("song_emo_001.mid", "song_emo_002.mid", "song_emo_003.mid"):
+        (tmp_path / name).write_bytes(b"x")
+    offered = default_name(source.name)
+    assert offered == "song_emo_002.mid" and on_incremental(offered) == offered
+    assert resolve(tmp_path, offered, True, source) == SaveName("song_emo_004.mid", "song_emo_005.mid")
+    (tmp_path / "song_emo_002.mid").unlink()
+    assert resolve(tmp_path, offered, True, source).final == "song_emo_002.mid"

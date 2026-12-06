@@ -10,7 +10,8 @@ command.
 - **M**, modulation, CC1: which dynamic layer the instrument plays, so the timbre changes with it.
 - **V**, vibrato, CC21.
 
-`string/README.md` (Korean) says how the program is used; `string/docs/render-research.md` says
+`string/docs/manual.html` (Korean, one file with its pictures inside) is the manual, from a quick
+start to every control; `string/README.md` (Korean) says how the program is used in short; `string/docs/render-research.md` says
 what the curves rest on and what was tried; `string/docs/licenses.md` says where everything that
 is shipped comes from.
 
@@ -84,6 +85,8 @@ uv run pytest                             the Python tests (about 550, 70 second
 node --test "web-tests/*.test.js"         the page's pure parts (Node is used for nothing else)
 node tools/dev/page_check.mjs "http://127.0.0.1:5861/?demo=render" --wait=3 --shot=<png> --eval="emotizer.S.doc.tracks.length" --click="#play" --key=Space
                                           the page in a headless Edge or Chrome: a picture, values, what the console complained of
+uv run python tools/dev/build_manual.py   docs/manual.html from docs/manual.src.html and the pictures (the head of the file says the
+                                          whole way: two test servers, tools/dev/manual_shots.mjs takes the pictures from the page)
 
 cd research                               the research environment (its own pyproject; PyTorch; uv makes it on first use)
 uv run python fetch_data.py               fetches MID-FiLD (MIT), the data the general model learned from
@@ -181,6 +184,10 @@ string/
 - What a module that has nothing to do with strings knows (MIDI in and out, the page's frame)
   stays free of string knowledge, so that it can be shared when a second emotizer comes.
 - Comments say what a thing is and why, in plain English.
+- **The manual is kept in step with the program.** `docs/manual.html` is made from
+  `docs/manual.src.html` (the words) and pictures taken from the page itself; when a control, a
+  command or a behaviour changes, change the source, take the pictures anew and build. A test
+  fails when the built file is not what the source says.
 
 ## How to work here
 

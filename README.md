@@ -8,7 +8,8 @@ MIDI 연주에 표정을 그려 넣는 프로그램들의 모음입니다.
 
 ## 문서
 
-- `string/README.md`: String Emotizer 쓰는 법
+- `string/docs/manual.html`: String Emotizer 설명서. 내려받아 브라우저로 여는 한 파일입니다(빠른 시작, 화면의 항목마다의 설명, 그림)
+- `string/README.md`: String Emotizer 쓰는 법 (요약)
 - `string/docs/render-research.md`: render 엔진의 근거 (자료, 연구, 라이선스, 자료에서 본 것)
 - `string/docs/licenses.md`: 넣어 쓰거나 받아 쓰는 것들의 출처와 라이선스
 

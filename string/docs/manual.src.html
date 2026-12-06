@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>String Emotizer 설명서</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="MIDI 파일의 현악 트랙에 expression, modulation, vibrato 곡선을 그려 주는 String Emotizer의 설명서">
+<!--
+  The manual of the String Emotizer, as one file: tools/dev/build_manual.py makes docs/manual.html
+  from this source by putting the pictures in (an <img data-shot="name"> gets the picture
+  temp/manual-shots/name.webp, which tools/dev/manual_shots.mjs takes from the page itself).
+  The words are here; when the page changes, change them here, take the pictures anew and build.
+-->
+<style>
+  /* The page's own bright colours (web/style.css), so that the manual and the program are one
+     thing; the pictures are of the dark page and stand on its dark ground. */
+  :root {
+    --paper: #fbfcfe; --panel: #eef1f5; --ink: #1c2330; --dim: #5b6474; --line: #d2d8e1;
+    --amber: #ffb300; --amber-ink: #8a5206; --stage: #14161a; --stage-line: #2c313b;
+    --good: #2f7d4a;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.78 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  a { color: var(--amber-ink); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--amber-ink); outline-offset: 2px; border-radius: 3px; }
+
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+  nav.contents {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 34px 18px 40px 26px; border-right: 1px solid var(--line); font-size: 14px; line-height: 1.5;
+  }
+  nav.contents .name { font-weight: 800; font-size: 16px; letter-spacing: -.01em; margin-bottom: 16px; display: block; color: var(--ink); text-decoration: none; }
+  nav.contents ol { list-style: none; margin: 0; padding: 0; }
+  nav.contents li { margin: 0; }
+  nav.contents a { display: block; padding: 5px 8px; border-radius: 5px; color: var(--dim); text-decoration: none; }
+  nav.contents a:hover { background: var(--panel); color: var(--ink); }
+  nav.contents .first a { color: var(--ink); font-weight: 700; }
+  nav.contents .part { margin: 16px 8px 4px; font-size: 12px; color: var(--dim); }
+
+  main { padding: 46px 44px 120px; max-width: 960px; min-width: 0; }
+  h1 { font-size: 40px; line-height: 1.15; letter-spacing: -.03em; margin: 0 0 10px; font-weight: 800; }
+  h2 { font-size: 27px; line-height: 1.3; letter-spacing: -.02em; margin: 84px 0 14px; padding-top: 26px; border-top: 1px solid var(--line); font-weight: 800; }
+  h3 { font-size: 19px; line-height: 1.4; letter-spacing: -.01em; margin: 40px 0 8px; font-weight: 700; }
+  p, ul, ol, table, figure, pre, .note { max-width: 46em; }
+  p { margin: 0 0 14px; }
+  ul, ol { margin: 0 0 16px; padding-left: 1.35em; }
+  li { margin: 4px 0; }
+  li > ul, li > ol { margin-top: 4px; }
+  strong { font-weight: 700; }
+  .lead { font-size: 18px; color: var(--dim); max-width: 38em; }
+  .dim { color: var(--dim); }
+  kbd, .key {
+    font: 600 13px/1 "Segoe UI", "Malgun Gothic", sans-serif; padding: 3px 7px 4px; border: 1px solid var(--line);
+    border-bottom-width: 2px; border-radius: 5px; background: #fff; white-space: nowrap;
+  }
+  .key { border-bottom-width: 1px; background: var(--panel); }
+  code, pre { font-family: "Cascadia Mono", "D2Coding", Consolas, "SF Mono", Menlo, monospace; font-size: 14px; }
+  code { background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+  pre {
+    background: var(--stage); color: #d5d9e0; padding: 14px 16px; border-radius: 8px; overflow-x: auto;
+    line-height: 1.6; margin: 0 0 16px; white-space: pre;
+  }
+  pre .what { color: #8a909c; }
+  pre code { background: none; padding: 0; }
+
+  /* E, M and V as the page draws them: a thick line, a thin line, a dotted one */
+  .ln { display: inline-block; width: 26px; height: 0; vertical-align: middle; margin: 0 3px 3px 1px; border-top: 3.2px solid currentColor; }
+  .ln.m { border-top-width: 1.3px; }
+  .ln.v { border-top: 2.2px dotted currentColor; }
+
+  .hero { margin: 26px 0 8px; max-width: 46em; }
+  .hero svg { display: block; width: 100%; height: auto; border-radius: 10px; background: var(--stage); }
+  .hero .names { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 14px; }
+  .hero .names b { display: block; font-size: 17px; }
+  .hero .names div > span { color: var(--dim); font-size: 14.5px; line-height: 1.55; display: block; }
+
+  figure { margin: 22px 0 26px; }
+  figure .stage { background: var(--stage); border: 1px solid var(--stage-line); border-radius: 9px; padding: 10px; overflow: hidden; }
+  figure img { display: block; max-width: 100%; height: auto; margin: 0 auto; border-radius: 4px; }
+  figcaption { color: var(--dim); font-size: 14px; margin-top: 8px; line-height: 1.55; }
+  figure.wide, figure.wide + ol.marks { max-width: 60em; }
+
+  /* The numbers that stand on the pictures, and what each is */
+  ol.marks { list-style: none; padding: 0; counter-reset: mark; margin: 0 0 20px; }
+  ol.marks > li { counter-increment: mark; position: relative; padding-left: 34px; margin: 8px 0; }
+  ol.marks > li::before {
+    content: counter(mark); position: absolute; left: 0; top: 3px; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--amber); color: #1d1300; font: 700 12.5px/22px "Segoe UI", sans-serif; text-align: center; border: 1.5px solid #1d1300;
+  }
+
+  /* Pictures that follow each other: one is shown at a time, with what it shows beside it */
+  .frames .said { list-style: none; counter-reset: step; padding: 0; margin: 12px 0 0; }
+  .frames .said li { counter-increment: step; position: relative; padding: 7px 10px 7px 40px; margin: 2px 0; border-radius: 7px; color: var(--dim); }
+  .frames .said li::before {
+    content: counter(step); position: absolute; left: 9px; top: 9px; width: 21px; height: 21px; border-radius: 50%;
+    border: 1.5px solid var(--line); font: 700 12px/19px "Segoe UI", sans-serif; text-align: center; color: var(--dim); background: #fff;
+  }
+  .frames .said.plain li::before { content: none; }
+  .frames .said.plain li { padding-left: 12px; }
+  .frames.moving .stage img { display: none; }
+  .frames.moving .stage img.now { display: block; }
+  .frames.moving .said li { cursor: pointer; }
+  .frames.moving .said li.now { background: var(--panel); color: var(--ink); }
+  .frames.moving .said li.now::before { background: var(--amber); border-color: #1d1300; color: #1d1300; }
+  .frames:not(.moving) .stage img + img { margin-top: 10px; }
+  .frames .turn { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .frames .turn button {
+    font: inherit; font-size: 14px; line-height: 1; padding: 7px 11px; border: 1px solid var(--line); border-radius: 6px;
+    background: #fff; color: var(--ink); cursor: pointer;
+  }
+  .frames .turn button:hover { border-color: var(--dim); }
+  .frames .turn .where { color: var(--dim); font-size: 14px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+
+  table { border-collapse: collapse; margin: 6px 0 22px; font-size: 15px; line-height: 1.6; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); }
+  th { font-weight: 700; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+  td code { white-space: nowrap; }
+  .scroll { overflow-x: auto; max-width: 60em; }
+  .scroll table { max-width: none; }
+  table.named td:first-child { min-width: 8.5em; }
+
+  .note { border-left: 4px solid var(--amber); background: var(--panel); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 18px 0 22px; }
+  .note p:last-child, .note ul:last-child { margin-bottom: 0; }
+  .note.plain { border-left-color: var(--line); }
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .steps > li { counter-increment: step; position: relative; padding-left: 40px; margin: 12px 0; }
+  .steps > li::before {
+    content: counter(step); position: absolute; left: 0; top: 2px; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--ink); color: #fff; font: 700 13.5px/26px "Segoe UI", sans-serif; text-align: center;
+  }
+  footer { margin-top: 90px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; max-width: 46em; }
+
+  @media (max-width: 900px) {
+    .layout { display: block; }
+    nav.contents { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 20px 20px 14px; }
+    nav.contents ol { columns: 2; column-gap: 12px; }
+    nav.contents .part { break-after: avoid; }
+    main { padding: 30px 20px 80px; }
+    h1 { font-size: 32px; }
+    h2 { font-size: 23px; margin-top: 60px; }
+    .hero .names { grid-template-columns: 1fr; gap: 8px; }
+    /* a picture of the whole width of the page is not pressed into a narrow window: it is moved sideways */
+    figure.wide .stage { overflow-x: auto; }
+    figure.wide .stage img { max-width: none; width: 680px; }
+  }
+  @media print {
+    nav.contents, .frames .turn { display: none; }
+    .layout { display: block; }
+    .frames.moving .stage img { display: block; margin-top: 8px; }
+    h2 { break-after: avoid; }
+    figure { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="contents" aria-label="차례">
+  <a class="name" href="#top">String Emotizer 설명서</a>
+  <ol>
+    <li class="first"><a href="#quick">빠른 시작</a></li>
+    <li class="part">화면</li>
+    <li><a href="#window">화면 한눈에 보기</a></li>
+    <li><a href="#emv">E, M, V</a></li>
+    <li><a href="#tracks">트랙</a></li>
+    <li><a href="#render">Render</a></li>
+    <li><a href="#strength">강도</a></li>
+    <li><a href="#solo">솔로와 섹션</a></li>
+    <li><a href="#lanes">E/M/V 뷰</a></li>
+    <li><a href="#listen">듣기</a></li>
+    <li><a href="#save">저장</a></li>
+    <li><a href="#cc">CC 번호</a></li>
+    <li><a href="#settings">언어, 도움말, 화면</a></li>
+    <li class="part">더 맞추기</li>
+    <li><a href="#libraries">라이브러리 측정</a></li>
+    <li><a href="#personal">개인 스타일</a></li>
+    <li class="part">그 밖에</li>
+    <li><a href="#command">명령으로 쓰기</a></li>
+    <li><a href="#start">시작과 끝, 설치</a></li>
+    <li><a href="#how">곡선은 어떻게 그려지나</a></li>
+    <li><a href="#trouble">막힐 때</a></li>
+  </ol>
+</nav>
+
+<main id="top">
+
+<h1>String Emotizer 설명서</h1>
+<p class="lead">MIDI 파일의 현악 트랙마다 expression, modulation, vibrato 곡선을 그려 넣는 프로그램입니다. 브라우저에서 보고 듣고 저장합니다.</p>
+
+<div class="hero">
+  <svg viewBox="0 0 640 170" role="img" aria-label="E는 굵은 선, M은 가는 선, V는 점선으로 그려진 세 곡선">
+    <g stroke="#262a33" stroke-width="1">
+      <path d="M0 42H640M0 85H640M0 128H640"/>
+      <path d="M80 0V170M160 0V170M240 0V170M320 0V170M400 0V170M480 0V170M560 0V170"/>
+    </g>
+    <g fill="none" stroke="#e0a458" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="1.6" d="M0 78C110 58 190 34 320 46S520 96 640 66"/>
+      <path stroke-width="3.6" d="M0 64C26 40 48 86 80 58S122 26 152 52 190 84 222 48 268 16 300 54 344 92 380 50 430 20 470 54 520 90 560 56 612 36 640 50"/>
+      <path stroke-width="2.6" stroke-dasharray="1 6" d="M0 150H38C58 150 60 122 88 122H150C170 122 172 150 190 150H230C250 150 252 114 285 114H388C410 114 412 150 430 150H470C490 150 492 126 520 126H600C620 126 622 150 640 150"/>
+    </g>
+  </svg>
+  <div class="names">
+    <div><b><span class="ln"></span>E</b><span>expression, CC11. 음량. 음 하나하나의 모양과 여닫음</span></div>
+    <div><b><span class="ln m"></span>M</b><span>modulation, CC1. 다이내믹 레이어. 음색과 함께 움직이는 큰 흐름</span></div>
+    <div><b><span class="ln v"></span>V</b><span>vibrato, CC21. 비브라토의 깊이</span></div>
+  </div>
+</div>
+
+<p>이 설명서는 2026년 12월의 프로그램을 기준으로 썼습니다. 그림은 어두운 화면에 한국어로 찍었습니다. 화면은 English와 日本語로도 볼 수 있고, 밝은 화면으로도 바꿀 수 있습니다.</p>
+<div class="note">
+  <p>아직 만드는 중인 프로그램입니다. 곡선은 소리를 들어 보며 다듬는 일이 남아 있고, <a href="#libraries">라이브러리 측정</a>과 <a href="#personal">개인 스타일</a>은 실제 제품과 실제 작업 파일로 시험하기 전입니다.</p>
+</div>
+
+<!-- ============================================================================================ -->
+<h2 id="quick">빠른 시작</h2>
+<p>MIDI 파일을 열어, 정해진 값 그대로 E, M, V를 그리고 저장하는 데까지입니다. 다섯 단계입니다.</p>
+
+<h3>준비</h3>
+<ol>
+  <li><a href="https://docs.astral.sh/uv/">uv</a>를 설치합니다. 필요한 것은 이것 하나입니다. Python과 나머지는 처음 실행할 때 uv가 받아 옵니다.</li>
+  <li><code>string</code> 폴더에서 <code>run.bat</code>을 실행합니다(macOS와 Linux에서는 <code>./run.sh</code>). 브라우저에 화면이 뜹니다.</li>
+</ol>
+
+<h3>열고, 그리고, 듣고, 저장하기</h3>
+<figure class="frames wide" data-seconds="4">
+  <div class="stage">
+    <img data-shot="qs-1" alt="파일을 열기 전의 화면. 위쪽 왼쪽의 열기 버튼에 표시가 있다">
+    <img data-shot="qs-2" alt="파일을 연 화면. 트랙 다섯 개가 보이고 Render 버튼에 표시가 있다">
+    <img data-shot="qs-3" alt="Render한 뒤의 화면. 아래쪽에 곡선이 그려졌고 재생 버튼에 표시가 있다">
+    <img data-shot="qs-4" alt="재생 중인 화면. 세로선이 곡의 중간쯤에 있다">
+    <img data-shot="qs-5" alt="저장한 뒤의 화면. 알림 줄에 저장한 파일의 경로가 나와 있다">
+  </div>
+  <ol class="said">
+    <li><strong>연다.</strong> <span class="key">열기</span>를 누르거나 MIDI 파일을 창에 끌어다 놓습니다.</li>
+    <li><strong>그린다.</strong> 현악 트랙이 위쪽에 줄줄이 보입니다. 아무것도 바꾸지 않고 <span class="key">Render</span>를 누릅니다.</li>
+    <li><strong>본다.</strong> 아래쪽에 곡선이 그려졌습니다. 맨 위 행이 E, 그다음이 M, 그다음이 V입니다. 트랙 위쪽의 색 띠는 그 트랙이 순간순간 맡은 역할입니다.</li>
+    <li><strong>듣는다.</strong> <span class="key">▶</span>(또는 <kbd>Space</kbd>)로 재생합니다. <span class="key">with CC</span>를 껐다 켜면 곡선을 적용한 소리와 적용하지 않은 소리를 번갈아 들을 수 있습니다.</li>
+    <li><strong>저장한다.</strong> <span class="key">Save</span>를 누르면 <code>곡이름_emo.mid</code>가 만들어집니다. 원본 파일은 바뀌지 않습니다.</li>
+  </ol>
+</figure>
+
+<p>저장한 파일을 DAW로 가져가면 트랙마다 CC11(E), CC1(M), CC21(V) 곡선이 들어 있습니다. 쓰는 가상악기가 다른 번호를 듣는다면 <a href="#cc">CC 번호</a>를 바꾼 뒤 저장합니다.</p>
+
+<div class="note plain">
+  <p><strong>아무것도 바꾸지 않았을 때 정해져 있는 값</strong></p>
+  <ul>
+    <li>현악으로 보이는 트랙은 모두 켜져 있고, 트랙마다 E, M, V를 모두 그립니다.</li>
+    <li>강도는 E·M과 V 모두 <code>normal</code>입니다.</li>
+    <li>솔로 강조는 0입니다(솔로와 섹션을 똑같이 그립니다).</li>
+    <li>라이브러리는 <code>generic</code>입니다(특정 제품에 맞추지 않습니다).</li>
+  </ul>
+</div>
+<p>결과가 마음에 들지 않으면 가장 먼저 <a href="#strength">강도</a>를 바꿔 다시 Render해 보세요. 비브라토만 과하면 V의 강도만 낮춥니다.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="window">화면 한눈에 보기</h2>
+<figure class="wide">
+  <div class="stage"><img data-shot="window" alt="화면 전체. 위쪽 바, 알림 줄, 트랙 영역, E/M/V 뷰 영역에 번호가 붙어 있다"></div>
+</figure>
+<ol class="marks">
+  <li><strong>위쪽 바.</strong> 파일, 설정, Render, 재생, 저장. 창이 좁으면 여러 줄로 넘어갑니다.</li>
+  <li><strong>알림 줄.</strong> 방금 한 일의 결과와 오류를 알려 줍니다.</li>
+  <li><strong>트랙 영역.</strong> 트랙마다 한 행입니다. 왼쪽에 그 트랙의 설정, 오른쪽에 음과 곡선이 보입니다. 맨 위는 마디 번호가 적힌 눈금자입니다.</li>
+  <li><strong>E/M/V 뷰 영역.</strong> 곡선을 크게 보는 곳입니다. 행마다 볼 트랙과 속성을 고릅니다.</li>
+</ol>
+<p>두 영역 사이의 선을 끌면 위아래 높이가 바뀝니다. 가로로는 <kbd>Ctrl</kbd>+휠로 확대하고 <kbd>Shift</kbd>+휠로 옮깁니다.</p>
+
+<h3>위쪽 바</h3>
+<figure class="wide">
+  <div class="stage"><img data-shot="bar" alt="위쪽 바. 아홉 묶음에 번호가 붙어 있다"></div>
+  <figcaption>번호를 넣으려고 줄 사이를 벌려 찍은 그림입니다. 실제로는 줄이 더 촘촘합니다.</figcaption>
+</figure>
+<ol class="marks">
+  <li><strong>파일.</strong> <span class="key">열기</span>와 연 파일의 이름.</li>
+  <li><strong>트랙 관리, CC 번호.</strong> 작업에서 뺄 트랙을 고르고(<a href="#tracks">트랙</a>), E, M, V를 몇 번 CC에 적을지 정합니다(<a href="#cc">CC 번호</a>).</li>
+  <li><strong>강도, 솔로 강조, Render.</strong> E·M의 강도와 V의 강도(<a href="#strength">강도</a>), 솔로 강조 슬라이더(<a href="#solo">솔로와 섹션</a>), 그리고 곡선을 그리는 <span class="key">Render</span>.</li>
+  <li><strong>라이브러리.</strong> 가상악기 제품을 추가하고 측정합니다(<a href="#libraries">라이브러리 측정</a>).</li>
+  <li><strong>개인 스타일.</strong> 내 작업 파일에서 배운 스타일로 그립니다(<a href="#personal">개인 스타일</a>).</li>
+  <li><strong>재생.</strong> 재생과 처음으로, 지금 위치, with CC, 음량, 소리(<a href="#listen">듣기</a>).</li>
+  <li><strong>저장.</strong> 파일 이름, 폴더, incremental, <span class="key">Save</span>(<a href="#save">저장</a>).</li>
+  <li><strong>언어, 도움말, 화면, 확대.</strong> (<a href="#settings">언어, 도움말, 화면</a>)</li>
+  <li><strong>제목과 GitHub.</strong> 아이콘을 누르면 이 프로그램의 저장소가 새 탭에서 열립니다.</li>
+</ol>
+
+<!-- ============================================================================================ -->
+<h2 id="emv">E, M, V</h2>
+<p>프로그램이 그리는 것은 세 가지 컨트롤러 곡선입니다.</p>
+<div class="scroll"><table>
+  <tr><th></th><th>이름</th><th>적히는 CC</th><th>하는 일</th><th>화면에서</th></tr>
+  <tr><td><strong>E</strong></td><td>expression</td><td>CC11</td><td>음량</td><td><span class="ln"></span>굵은 선</td></tr>
+  <tr><td><strong>M</strong></td><td>modulation</td><td>CC1</td><td>연주되는 다이내믹 레이어. 음색도 함께 바뀝니다</td><td><span class="ln m"></span>가는 선</td></tr>
+  <tr><td><strong>V</strong></td><td>vibrato</td><td>CC21</td><td>비브라토의 깊이</td><td><span class="ln v"></span>점선</td></tr>
+</table></div>
+
+<h3>M은 큰 흐름, E는 그 안의 세부</h3>
+<p>프로그램은 트랙마다 세기 곡선 하나를 계산한 다음, E와 M을 어떻게 쓰느냐에 따라 나눠 적습니다.</p>
+<ul>
+  <li><strong>E와 M을 둘 다 쓸 때.</strong> 느리게 움직이는 큰 흐름은 M에, 음 하나하나의 모양과 활이 바뀌는 곳, 소리를 여닫는 것은 E에 적습니다.</li>
+  <li><strong>하나만 쓸 때.</strong> 계산한 곡선 전체를 그 하나에 적습니다. E만 쓰든 M만 쓰든 같은 곡선입니다. 컨트롤 하나로 다이내믹을 다루는 악기에 씁니다.</li>
+</ul>
+<figure class="frames wide" data-seconds="5">
+  <div class="stage">
+    <img data-shot="split-both" alt="1번 트랙의 E, M, V 곡선. E는 잘게 움직이고 M은 완만하다">
+    <img data-shot="split-e-only" alt="M을 쓰지 않고 다시 그린 1번 트랙. E 곡선이 큰 흐름까지 담고 있고 M 행은 비어 있다">
+  </div>
+  <ol class="said plain">
+    <li><strong>E와 M을 둘 다 쓸 때.</strong> 위에서부터 E, M, V. E는 잘게 움직이고 M은 완만합니다.</li>
+    <li><strong>E만 쓸 때.</strong> 같은 트랙에서 M의 use를 끄고 다시 Render한 것입니다. E가 큰 흐름까지 담고, M은 비었습니다.</li>
+  </ol>
+</figure>
+<p>어느 쪽이 맞는지는 쓰는 가상악기에 달려 있습니다. 여러 방식으로 그려서 들어 보고 고르면 됩니다. 프로그램은 특정 제품을 가정하지 않습니다.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="tracks">트랙</h2>
+<figure class="wide">
+  <div class="stage"><img data-shot="track-row" alt="트랙 행 하나. 열 군데에 번호가 붙어 있다"></div>
+</figure>
+<ol class="marks">
+  <li><strong>번호와 색.</strong> 이 트랙의 곡선은 어디서나 이 색으로 그려집니다.</li>
+  <li><strong>이름.</strong> 파일에 적힌 트랙 이름.</li>
+  <li><strong>악기.</strong> 제1바이올린, 제2바이올린, 비올라, 첼로, 콘트라베이스 가운데 하나. 이름에서 읽고, 이름으로 알 수 없으면 프로그램 번호와 음역으로 짐작합니다. 짐작한 것은 기울어진 글씨로 보이니 맞는지 확인하세요. 악기는 음역과 성부의 역할을 정하는 기준이고, 비브라토의 깊이도 악기마다 다릅니다.</li>
+  <li><strong>솔로/섹션.</strong> 한 사람이 연주하는 트랙인지 여럿이 연주하는 트랙인지. 누르면 바뀝니다(<a href="#solo">솔로와 섹션</a>).</li>
+  <li><strong>on.</strong> 끄면 이 트랙은 계산, 재생에서 빠지고 원본 그대로 저장됩니다.</li>
+  <li><strong>use E, M, V.</strong> 다음 Render에서 그릴 속성.</li>
+  <li><strong>freeze E, M, V.</strong> 켜 두면 Render해도 그 곡선은 바뀌지 않습니다.</li>
+  <li><strong>라이브러리.</strong> 이 트랙의 곡선을 어느 제품에 맞춰 적을지(<a href="#libraries">라이브러리 측정</a>).</li>
+  <li><strong>역할 띠.</strong> Render가 순간순간 정한 역할이 색으로 보입니다.</li>
+  <li><strong>음과 곡선.</strong> 가로 막대가 음이고, 그 위에 이 트랙의 곡선이 작게 겹쳐 보입니다.</li>
+</ol>
+<p>단추를 바꿔도 곡선은 바로 바뀌지 않습니다. <span class="key">Render</span>를 눌러야 바뀝니다.</p>
+
+<h3>모든 트랙을 한 번에</h3>
+<figure>
+  <div class="stage"><img data-shot="all-tracks" alt="트랙 행들 위의 모든 트랙 줄"></div>
+</figure>
+<ol class="marks">
+  <li><strong>역할의 색.</strong> 선율, 부선율, 패드, 베이스. Render한 뒤에 나타납니다.</li>
+  <li><strong>모든 트랙의 use.</strong> 켜져 있는 트랙 전부에 적용합니다. 예를 들어 M을 눌러 끄면 모든 트랙이 E와 V만 그립니다.</li>
+  <li><strong>모든 트랙의 freeze.</strong></li>
+  <li><strong>모든 트랙의 라이브러리.</strong></li>
+</ol>
+
+<h3>역할</h3>
+<p>Render는 켜져 있는 트랙들을 함께 보고, 순간마다 누가 선율이고 누가 반주인지를 정합니다. 맨 위에서 움직이는 성부만 선율로 보는 것이 아니라 음이 얼마나 다양하게 움직이는지, 같은 음을 되풀이하는지, 악기의 높은 음역인지를 봅니다. 그래서 첼로가 선율을 맡고 바이올린이 반주하는 곳도 알아봅니다. 역할에 따라 곡선이 서는 높이와 움직이는 폭이 달라집니다.</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="roles" alt="트랙 네 개의 역할 띠. 구간마다 색이 다르다"></div>
+  <figcaption>행마다 위쪽의 띠가 역할입니다. 같은 트랙도 구간에 따라 역할이 바뀝니다.</figcaption>
+</figure>
+
+<h3>현악이 아닌 트랙, 빼고 싶은 트랙</h3>
+<p>이름이 다른 악기(flute, clarinet, piano 등)인 트랙과 드럼 채널의 트랙은 꺼진 채로 열립니다. 그 밖에 현악이 아닌 트랙은 on을 끄거나, 아예 보이지 않게 <span class="key">트랙 관리</span>에서 뺍니다.</p>
+<figure>
+  <div class="stage"><img data-shot="manage" alt="트랙 관리를 누르면 나오는 목록. 트랙마다 체크 상자가 있다"></div>
+  <figcaption>체크를 끄면 그 트랙은 작업 대상에서 빠집니다. 저장 파일에는 원본 그대로 남습니다.</figcaption>
+</figure>
+
+<h3>회색 음: 음악이 아닌 음</h3>
+<p>키 스위치, 맨 처음 0초에 자리 잡기용으로 넣은 낮은 음, 악기의 음역 밖에 있는 음은 음악이 아닌 것으로 보고 계산과 재생에서 뺍니다. 화면에는 회색으로 가늘게 보입니다. 저장 파일에는 원본 그대로 남습니다.</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="aside" alt="바이올린 트랙과 첼로 트랙. 맨 앞과 중간에 회색의 짧은 음이 있다"></div>
+  <figcaption>맨 앞과 4마디 앞의 작은 회색 음이 키 스위치와 자리 잡기용 음입니다. 파일을 열면 알림 줄이 몇 개를 뺐는지 알려 줍니다.</figcaption>
+</figure>
+
+<h3>파일에 이미 곡선이 있을 때</h3>
+<p>파일에 E, M, V 번호로 적힌 곡선이 이미 있으면, 그 속성은 use와 freeze가 둘 다 켜진 채로 열립니다. 계산에는 들어가지만 Render해도 바뀌지 않습니다. 새로 그리고 싶으면 freeze를 끕니다. 시작 값 하나만 적혀 있는 것은 곡선으로 보지 않습니다.</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="own-curve" alt="비올라 트랙에 freeze E가 켜져 있고, 아래 뷰에 파일에 있던 곡선이 보인다"></div>
+  <figcaption>3번 트랙(비올라)에 expression 곡선이 들어 있던 파일입니다. freeze E가 켜져 있고, 알림 줄이 그 사실을 알려 줍니다.</figcaption>
+</figure>
+
+<!-- ============================================================================================ -->
+<h2 id="render">Render</h2>
+<p><span class="key">Render</span>는 켜져 있는 트랙들을 함께 보고, use가 켜진 속성을 지금 설정대로 새로 그립니다. 같은 파일과 같은 설정이면 언제나 같은 곡선이 나옵니다. 20분이 넘는 긴 곡은 몇 초 걸립니다.</p>
+
+<h3>use와 freeze에 따라 Render가 하는 일</h3>
+<figure>
+  <div class="stage"><img data-shot="use-freeze" alt="한 트랙의 단추들. use는 E와 M이 켜져 있고 V는 꺼져 있으며, freeze는 E가 켜져 있다"></div>
+  <figcaption>use는 E, M이 켜져 있고 V는 꺼져 있습니다. freeze는 E가 켜져 있습니다.</figcaption>
+</figure>
+<div class="scroll"><table>
+  <tr><th>use</th><th>freeze</th><th>Render한 뒤 그 속성은</th></tr>
+  <tr><td>켬</td><td>끔</td><td>새로 그린 곡선으로 바뀝니다.</td></tr>
+  <tr><td>켬</td><td>켬</td><td>그대로입니다. 계산에는 들어가므로 다른 속성과 다른 트랙에는 영향을 줍니다(예: M이 계산에 들어가 있으면 E는 세부만 맡습니다).</td></tr>
+  <tr><td>끔</td><td>켬</td><td>그대로입니다. 계산에도 들어가지 않습니다.</td></tr>
+  <tr><td>끔</td><td>끔</td><td>지워집니다.</td></tr>
+</table></div>
+<p>위 그림의 트랙을 Render하면 M은 새로 그려지고, E는 그대로 남고, V는 지워집니다. 꺼 둔 트랙과 뺀 트랙은 Render가 건드리지 않습니다.</p>
+<p>계산은 켜져 있는 트랙끼리만 합니다. 꺼 둔 트랙이 무엇을 연주하는지는 보지 않습니다.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="strength">강도</h2>
+<p>강도는 둘입니다. 각각 <code>subtle</code>, <code>mild</code>, <code>normal</code>, <code>aggressive</code>, <code>extreme</code> 가운데 하나를 고르고, 처음에는 둘 다 <code>normal</code>입니다.</p>
+<figure>
+  <div class="stage"><img data-shot="strength" alt="위쪽 바의 강도 E·M 선택, V 선택, 솔로 강조 슬라이더, Render 단추"></div>
+</figure>
+<ul>
+  <li><strong>강도 E·M.</strong> 세기 곡선이 가운데에서 얼마나 멀리 움직이는지. 세게 할수록 큰 곳은 더 크고 작은 곳은 더 작아집니다.</li>
+  <li><strong>V.</strong> 비브라토를 얼마나 깊게 그리는지. E·M의 강도와 따로 정합니다.</li>
+</ul>
+<p>둘을 따로 둔 까닭은, 가상악기에 따라 세기는 알맞은데 비브라토만 과하게 들리는 일이 있기 때문입니다. 그럴 때는 V만 낮춥니다.</p>
+
+<h3>E·M의 강도</h3>
+<figure class="frames wide" data-seconds="2.4">
+  <div class="stage">
+    <img data-shot="strength-subtle" alt="강도 subtle로 그린 E와 M 곡선">
+    <img data-shot="strength-mild" alt="강도 mild로 그린 E와 M 곡선">
+    <img data-shot="strength-normal" alt="강도 normal로 그린 E와 M 곡선">
+    <img data-shot="strength-aggressive" alt="강도 aggressive로 그린 E와 M 곡선">
+    <img data-shot="strength-extreme" alt="강도 extreme으로 그린 E와 M 곡선">
+  </div>
+  <ol class="said plain">
+    <li><code>subtle</code></li>
+    <li><code>mild</code></li>
+    <li><code>normal</code></li>
+    <li><code>aggressive</code></li>
+    <li><code>extreme</code></li>
+  </ol>
+  <figcaption>같은 트랙의 E(위)와 M(아래)을 다섯 강도로 그린 것입니다.</figcaption>
+</figure>
+
+<h3>V의 강도</h3>
+<figure class="frames wide" data-seconds="2.8">
+  <div class="stage">
+    <img data-shot="vibrato-subtle" alt="V의 강도 subtle. V 곡선이 낮다">
+    <img data-shot="vibrato-normal" alt="V의 강도 normal">
+    <img data-shot="vibrato-extreme" alt="V의 강도 extreme. V 곡선이 높다">
+  </div>
+  <ol class="said plain">
+    <li>V <code>subtle</code></li>
+    <li>V <code>normal</code></li>
+    <li>V <code>extreme</code></li>
+  </ol>
+  <figcaption>V의 강도만 바꿨습니다. 맨 아래 V 곡선만 달라지고, E와 M은 그대로입니다.</figcaption>
+</figure>
+<p>알맞은 강도는 제품마다 다릅니다. 여러 강도로 저장해 DAW에서 들어 보는 것이 가장 빠릅니다. <a href="#command">명령으로 쓰면</a> 다섯 강도, 또는 스물다섯 조합을 한 번에 만들 수 있습니다.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="solo">솔로와 섹션</h2>
+<p>한 사람이 연주하는 성부와 여럿이 연주하는 성부는 표현이 다릅니다. 트랙마다 어느 쪽인지 정하고, <strong>솔로 강조</strong> 슬라이더로 그 차이를 얼마나 둘지 정합니다.</p>
+<figure>
+  <div class="stage"><img data-shot="solo-section" alt="협주곡의 트랙들. 1번과 2번은 솔로, 3번과 4번은 섹션으로 표시되어 있다"></div>
+  <figcaption>두 대의 바이올린을 위한 협주곡입니다. 독주 바이올린 둘은 솔로, 합주 성부는 섹션입니다.</figcaption>
+</figure>
+<ul>
+  <li><strong>솔로/섹션 단추</strong>는 처음에 이름과 편성으로 짐작해 둡니다(Solo, Quartet은 솔로, Violins, Celli, Strings는 섹션, 콘트라베이스가 있거나 악기가 많으면 섹션). 틀렸으면 눌러서 바꿉니다. 위 파일에서도 1번 트랙은 이름이 없어서 섹션으로 짐작되었고, 솔로로 고쳤습니다.</li>
+  <li><strong>솔로 강조가 0</strong>(처음 값)이면 솔로와 섹션을 똑같이 그립니다. 단추는 아무 영향이 없습니다.</li>
+  <li><strong>올릴수록</strong> 솔로는 더 많이 움직이고, 음 하나하나의 모양이 뚜렷해지고, 비브라토가 깊어집니다. 섹션 사이에서 연주하는 솔로는 한 단계 앞에 나서고, 솔로가 연주하는 동안 섹션은 조금 물러납니다.</li>
+  <li><strong>모두 솔로인 곡</strong>(4중주)은 전체가 더 많이 표현합니다. <strong>섹션끼리만 연주하는 곳</strong>은 슬라이더를 올려도 그대로입니다.</li>
+</ul>
+<figure class="frames wide" data-seconds="3.2">
+  <div class="stage">
+    <img data-shot="emphasis-0" alt="솔로 강조 0. 솔로와 섹션의 곡선이 비슷하게 움직인다">
+    <img data-shot="emphasis-5" alt="솔로 강조 0.5. 솔로의 곡선이 조금 더 크게 움직인다">
+    <img data-shot="emphasis-10" alt="솔로 강조 1. 솔로의 곡선이 섹션보다 훨씬 크게 움직이고 비브라토도 깊다">
+  </div>
+  <ol class="said plain">
+    <li>솔로 강조 <strong>0</strong></li>
+    <li>솔로 강조 <strong>0.5</strong></li>
+    <li>솔로 강조 <strong>1</strong></li>
+  </ol>
+  <figcaption>파란 선이 독주 바이올린(솔로), 분홍 선이 합주의 제2바이올린(섹션)입니다. 위에서부터 M, E, V.</figcaption>
+</figure>
+<p>알맞은 값은 들어 보며 고릅니다. 강도와는 따로 움직이는 값이고, 다음에 열어도 기억됩니다.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="lanes">E/M/V 뷰</h2>
+<p>아래쪽 영역은 곡선을 크게 보는 곳입니다. 행을 원하는 만큼 두고, 행마다 볼 트랙과 속성을 고릅니다. 여기서 고르는 것은 보이는 것뿐이고, 계산과 저장에는 영향이 없습니다.</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="lanes" alt="뷰 행 둘. 왼쪽에 트랙을 고르는 단추와 속성을 고르는 단추가 있다"></div>
+</figure>
+<ol class="marks">
+  <li><strong>모두.</strong> 켜져 있으면 모든 트랙의 곡선이 보입니다.</li>
+  <li><strong>트랙 번호.</strong> 볼 트랙을 고릅니다.</li>
+  <li><strong>E, M, V.</strong> 볼 속성. 여러 개를 함께 켤 수 있습니다. <span class="ln"></span>E는 굵은 선, <span class="ln m"></span>M은 가는 선, <span class="ln v"></span>V는 점선입니다.</li>
+  <li><strong>−.</strong> 이 행을 지웁니다.</li>
+  <li><strong>+ 행 추가.</strong> 행을 하나 더합니다.</li>
+</ol>
+
+<h3>트랙 고르기</h3>
+<figure class="frames wide" data-seconds="3.2">
+  <div class="stage">
+    <img data-shot="lane-pick-1" alt="모두가 켜져 있어 다섯 트랙의 곡선이 모두 보인다">
+    <img data-shot="lane-pick-2" alt="1번을 눌렀다. 모두가 꺼지고 1번 트랙의 곡선만 보인다">
+    <img data-shot="lane-pick-3" alt="4번도 눌렀다. 1번과 4번 트랙의 곡선이 보인다">
+  </div>
+  <ol class="said">
+    <li><span class="key">모두</span>가 켜져 있으면 모든 트랙이 보입니다.</li>
+    <li>번호를 누르면 <span class="key">모두</span>가 꺼지고, 그 트랙만 보입니다(전에 골라 둔 트랙이 있으면 그것들도 함께).</li>
+    <li>번호를 더 누르면 그 트랙이 더해집니다. 켜진 번호를 다시 누르면 빠집니다.</li>
+  </ol>
+</figure>
+<p>계산에서 빠진 것(꺼 둔 트랙, use를 끈 속성)은 연하게 보입니다. 곡선에 마우스를 올리면 어느 트랙의 무엇인지와 그 자리의 값이 나옵니다.</p>
+<figure class="wide">
+  <div class="stage"><img data-shot="lane-readout" alt="곡선 위에 마우스를 올리면 트랙 이름과 속성, 값이 뜬다"></div>
+</figure>
+
+<!-- ============================================================================================ -->
+<h2 id="listen">듣기</h2>
+<figure>
+  <div class="stage"><img data-shot="playing" alt="재생 단추, 처음으로 단추, 시각, with CC, 음량, 소리 선택"></div>
+</figure>
+<ul>
+  <li><span class="key">▶</span> 또는 <kbd>Space</kbd>: 재생과 멈춤. <span class="key">■</span>: 처음으로.</li>
+  <li><strong>눈금자</strong>(마디 번호가 적힌 줄)를 누르면 그 자리로 옮겨 갑니다.</li>
+  <li><strong>with CC</strong>: 끄면 곡선을 적용하지 않은 소리로 바뀝니다. 재생 중에도 바꿀 수 있어서, 곡선이 무엇을 하는지 바로 비교할 수 있습니다.</li>
+  <li><strong>음량</strong>: 미리듣기의 음량입니다. 저장되는 파일과는 상관없습니다.</li>
+  <li>on인 트랙만 소리 납니다.</li>
+</ul>
+
+<h3>소리 두 가지</h3>
+<div class="scroll"><table>
+  <tr><th>소리</th><th>무엇인가</th><th>알아 둘 것</th></tr>
+  <tr><td><strong>내장 신스</strong></td><td>프로그램이 만드는 톱니파 소리</td><td>E는 음량, M은 밝기와 약간의 음량, V는 떨림의 깊이로 들립니다.</td></tr>
+  <tr><td><strong>MuseScore</strong></td><td>뮤즈스코어의 사운드폰트(MuseScore_General)의 현악 샘플. 프로그램에 들어 있습니다</td><td>솔로 트랙은 독주 악기, 섹션 트랙은 그 악기의 합주 음색으로 들립니다. 처음 고를 때 40MB를 읽고, 처음 재생할 때 잠깐 기다립니다.</td></tr>
+</table></div>
+<div class="note plain">
+  <p><strong>MuseScore 소리에서는 곡선이 다른 번호로 들어갑니다.</strong> 이 사운드폰트에서는 CC1이 비브라토이기 때문에, 세 곡선을 저장 번호 그대로가 아니라 같은 일을 하는 제어로 바꿔서 들려줍니다: E는 CC11(음량), M은 CC2(다이내믹: 음량과 밝기), V는 CC1(비브라토).</p>
+  <p>저장되는 파일의 CC 번호는 바뀌지 않습니다. 그래서 저장한 MIDI를 뮤즈스코어에서 그대로 재생하면 M이 비브라토로 들려 미리듣기와 다릅니다.</p>
+</div>
+<p>미리듣기는 곡선이 어떻게 움직이는지 확인하는 용도입니다. 실제 소리는 쓰는 가상악기에서 확인해야 합니다.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="save">저장</h2>
+<figure>
+  <div class="stage"><img data-shot="saving" alt="파일 이름 칸, 폴더 칸, incremental 체크, Save 단추"></div>
+</figure>
+<ul>
+  <li><strong>파일 이름.</strong> 처음에는 원본 이름에 <code>_emo</code>를 붙인 이름입니다(<code>곡.mid</code> → <code>곡_emo.mid</code>).</li>
+  <li><strong>폴더.</strong> 저장할 폴더를 전체 경로로 적습니다.</li>
+  <li><strong>incremental.</strong> 켜면 저장할 때마다 <code>_001</code>, <code>_002</code> …로 새 파일을 만들어 앞의 것을 남깁니다. 폴더에 이미 있는 번호는 건너뜁니다. 끄면 적힌 이름에 덮어씁니다.</li>
+  <li><strong>원본은 덮어쓰지 않습니다.</strong> 원본과 같은 이름으로는 저장되지 않습니다.</li>
+</ul>
+<p>이 프로그램이 저장한 파일을 다시 열면 <code>_emo</code>를 한 번 더 붙이지 않고 번호를 이어 갑니다. <code>곡_emo.mid</code>를 열면 <code>곡_emo_001.mid</code>, <code>곡_emo_001.mid</code>를 열면 <code>곡_emo_002.mid</code>가 저장 이름이 됩니다.</p>
+<h3>저장 파일에 들어가는 것</h3>
+<ul>
+  <li>모든 트랙이 들어갑니다. 음과 그 밖의 내용은 원본 그대로입니다.</li>
+  <li>켜져 있는 트랙은 지금 화면의 곡선으로 저장됩니다.</li>
+  <li>꺼 둔 트랙과 뺀 트랙은 원본 그대로 저장됩니다. 전에 Render해 둔 곡선이 있어도 들어가지 않습니다.</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="cc">CC 번호</h2>
+<figure>
+  <div class="stage"><img data-shot="numbers" alt="트랙 관리 단추와 E, M, V의 CC 번호 칸"></div>
+</figure>
+<p>E는 11, M은 1, V는 21에 적는 것으로 정해져 있습니다. 쓰는 가상악기가 다른 번호를 듣는다면 이 칸의 숫자를 바꿉니다. 0부터 119까지 쓸 수 있고, 셋은 서로 달라야 합니다.</p>
+<ul>
+  <li>번호를 바꾸면 그려 둔 곡선이 새 번호로 옮겨 갑니다. 다시 Render할 필요는 없습니다.</li>
+  <li>아직 Render하지 않은 속성은 파일에서 새 번호에 적혀 있던 것을 보여 줍니다. 그것이 곡선이면 freeze가 켜집니다.</li>
+  <li>볼륨(7), 팬(10), 서스테인 페달(64)처럼 보통 다른 일에 쓰는 번호를 적으면 알려 주지만, 그 번호로 저장은 됩니다.</li>
+  <li>비브라토는 제품마다 듣는 번호가 다르고, 컨트롤러로 조절하지 못하는 제품도 있습니다. 제품의 설명서에서 확인하세요.</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="settings">언어, 도움말, 화면</h2>
+<figure>
+  <div class="stage"><img data-shot="settings" alt="언어 선택, 도움말 체크, 라이트 단추, 축소, 전체, 확대 단추"></div>
+</figure>
+<ul>
+  <li><strong>언어.</strong> 한국어, English, 日本語. 고른 것은 다음에 열어도 그대로입니다. 한 번도 고르지 않았으면 브라우저의 언어를 따릅니다.</li>
+  <li><strong>도움말.</strong> 단추나 칸에 마우스를 잠깐 올리면 그것이 무엇인지 풍선으로 알려 줍니다. 체크를 끄면 나오지 않습니다.</li>
+  <li><strong>라이트 / 다크.</strong> 밝은 화면과 어두운 화면을 바꿉니다. 한 번도 고르지 않았으면 운영체제의 설정을 따릅니다.</li>
+  <li><strong>−, 전체, +.</strong> 가로 축소, 곡 전체 보기, 가로 확대. <kbd>Ctrl</kbd>+휠로도 확대하고, <kbd>Shift</kbd>+휠로 가로로 옮깁니다.</li>
+</ul>
+<figure>
+  <div class="stage"><img data-shot="balloon" alt="Render 단추에 마우스를 올리자 나온 도움말 풍선"></div>
+  <figcaption>도움말 풍선. 이 설명서에 없는 세부도 풍선에 적혀 있습니다.</figcaption>
+</figure>
+<figure class="wide">
+  <div class="stage"><img data-shot="light" alt="밝은 화면"></div>
+  <figcaption>밝은 화면. 트랙의 색이 같은 순서의 더 진한 색으로 바뀝니다.</figcaption>
+</figure>
+
+<!-- ============================================================================================ -->
+<h2 id="libraries">라이브러리 측정</h2>
+<div class="note"><p>이 기능은 아직 실제 제품으로 시험하지 못했습니다. 만든 가짜 녹음으로만 확인했습니다.</p></div>
+<p>가상악기 제품마다 CC에 반응하는 방식이 다릅니다. M을 절반 올려도 소리가 조금만 변하는 제품이 있고, E가 완만한 제품이 있습니다. 제품을 한 번 <strong>측정</strong>해 두면, Render가 그 제품에서 고르게 들리도록 CC 값을 옮겨 적습니다. 트랙마다 다른 라이브러리를 쓸 수 있습니다.</p>
+<p>처음에는 <code>generic</code> 하나뿐입니다. 특정 제품이 아닌 기본이고, 계산한 값을 그대로 적습니다.</p>
+
+<h3>추가하고 측정하기</h3>
+<ol class="steps">
+  <li>위쪽 바의 <span class="key">라이브러리…</span>를 누르고, 이름을 적어 <span class="key">추가</span>합니다.
+    <figure><div class="stage"><img data-shot="library-1" alt="라이브러리 창. generic 하나가 있고, 아래에 새 라이브러리의 이름을 적는 칸이 있다"></div></figure>
+  </li>
+  <li>잴 악기(바이올린, 비올라, 첼로, 콘트라베이스)를 고르고 <span class="key">측정용 MIDI 만들기</span>를 누릅니다. 3분 46초짜리 파일(<code>probe-violin.mid</code>)이 그 라이브러리의 폴더에 생깁니다. <span class="key">폴더 열기</span>로 그 폴더를 엽니다.
+    <figure><div class="stage"><img data-shot="library-2" alt="Hall Strings를 추가한 뒤의 창. 측정의 세 단계가 적혀 있다"></div></figure>
+  </li>
+  <li>DAW에서 템포를 120으로 두고, 그 파일을 그 제품의 해당 패치(서스테인이나 레가토)로 연주해 처음부터 끝까지 WAV로 내보냅니다. 다른 CC와 볼륨은 건드리지 않습니다. 44.1kHz나 48kHz면 충분합니다.</li>
+  <li>WAV를 같은 폴더에 <code>probe-violin.wav</code>로 넣고(이름이 <code>probe-violin</code>으로 시작하면 됩니다) <span class="key">측정</span>을 누릅니다. E가 움직이는 음량, M이 바꾸는 음량과 밝기, V의 깊이가 표로 나옵니다.</li>
+  <li>트랙 행의 라이브러리 선택에서 그 라이브러리를 고릅니다. 다음 Render부터 적용됩니다.
+    <figure><div class="stage"><img data-shot="library-track" alt="트랙 행의 라이브러리 선택에 Hall Strings가 골라져 있다"></div></figure>
+  </li>
+</ol>
+<ul>
+  <li>악기를 여러 개 재려면 2~4를 악기마다 되풀이합니다. 재지 않은 악기에는 잰 악기들의 평균을 씁니다.</li>
+  <li>표에 "반응 없음"으로 나온 CC는 그 패치가 듣지 않는 것입니다. 그 CC는 계산한 값 그대로 적습니다.</li>
+  <li>다른 악기의 측정용 MIDI를 연주한 녹음은 음높이가 달라서 거절됩니다.</li>
+  <li>측정하지 않은 라이브러리를 고른 트랙은 <code>generic</code>처럼 적히고, Render할 때 알려 줍니다.</li>
+  <li>화면의 미리듣기는 라이브러리와 상관없이 같은 소리입니다. 라이브러리를 고른 트랙의 실제 소리는 DAW에서 확인하세요.</li>
+</ul>
+
+<h3>삭제와 되살리기</h3>
+<figure><div class="stage"><img data-shot="library-3" alt="삭제할 때의 두 선택: 측정 데이터를 남겨 둔다, 측정 데이터와 폴더까지 지운다"></div></figure>
+<ul>
+  <li><strong>측정 데이터는 남겨 둡니다.</strong> 목록에서만 사라집니다. 나중에 추가할 때 "데이터를 남기고 삭제해 둔 것 다시 가져오기"에서 고르면 측정해 둔 것까지 되살아납니다.</li>
+  <li><strong>측정 데이터와 폴더까지 지웁니다.</strong> 되돌릴 수 없습니다.</li>
+</ul>
+<p>그 라이브러리를 쓰던 트랙은 <code>generic</code>으로 돌아갑니다.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="personal">개인 스타일</h2>
+<div class="note"><p>이 기능은 아직 사람이 실제로 작업한 파일 묶음으로 시험하지 못했습니다.</p></div>
+<p>평소에 E, M, V 곡선을 직접 그려 둔 MIDI 파일이 있다면, 거기서 내 버릇을 배워 Render에 반영할 수 있습니다.</p>
+<figure>
+  <div class="stage"><img data-shot="personal" alt="개인 스타일 체크, 종류 선택, 스타일 학습(규칙), 스타일 학습(신경망), 재료 폴더 단추"></div>
+</figure>
+<ol class="steps">
+  <li><span class="key">재료 폴더</span>를 눌러 열리는 폴더에 내 MIDI 파일들을 넣습니다. 하위 폴더도 읽습니다. 현악 트랙에 화면의 E, M, V 번호로 그린 곡선이 있어야 합니다. 마음에 드는 작업만 넣으세요.</li>
+  <li><span class="key">스타일 학습(규칙)</span>을 누릅니다. 파일을 읽어 개인 설정을 만듭니다: 역할마다 곡선이 서는 높이와 움직이는 폭, 곡선의 활발함, E와 M을 나누는 방식, 비브라토의 깊이와 나오는 빠르기. 재료가 적으면 일반 값 가까이에 머뭅니다.</li>
+  <li><strong>개인 스타일</strong>을 체크하면 다음 Render부터 적용됩니다. 끄면 일반 스타일입니다.</li>
+  <li>재료가 충분하면(곡선 60분, 파일 5개부터) <span class="key">스타일 학습(신경망)</span>이 켜집니다. 누르면 기본 모델을 내 곡선으로 더 학습한 개인 모델을 따로 만듭니다. 기본 모델은 그대로 둡니다. 1분쯤 걸리고, 처음에는 학습 환경을 내려받느라 훨씬 오래 걸립니다.</li>
+  <li>개인 모델이 만들어지면 종류에서 <strong>신경망</strong>을 고를 수 있습니다. <strong>규칙</strong>은 2에서 잰 수치만 쓰고, 신경망은 거기에 내 모델이 그린 곡선 모양을 씁니다.</li>
+</ol>
+<ul>
+  <li>개인 모델은 학습에 쓰지 않고 따로 떼어 둔 내 곡선에서 기본 모델보다 나아질 때만 저장합니다. 아니면 만들지 않고 그렇게 알려 줍니다.</li>
+  <li>내 곡선은 그때 쓴 제품에 맞춰 그린 것이라, 배운 스타일에는 그 제품의 특성도 섞여 있습니다.</li>
+  <li>재료 파일의 키 스위치 같은 음은 여기서도 계산에서 뺍니다.</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="command">명령으로 쓰기</h2>
+<p>화면을 띄우지 않고 명령 한 줄로 같은 일을 합니다. 먼저 트랙을 보고, 그다음 그립니다. 명령은 <code>string</code> 폴더에서 실행하고, <code>run.bat list 곡.mid</code>처럼 <code>run.bat</code> 뒤에 적어도 같습니다.</p>
+
+<h3>1. 트랙을 본다</h3>
+<pre><code>uv run string-emotizer list 곡.mid</code></pre>
+<pre><code>곡.mid: 5 tracks with notes, 6:33.5
+# name     instrument player notes E (CC11) M (CC1) V (CC21) string?
+1 clarinet Viola ?    solo     843 -        -       -        no
+2 violinI  1st Violin solo     874 -        -       -        yes
+3 violinII 2nd Violin solo     727 -        -       -        yes
+4 viola    Viola      solo     613 -        -       -        yes
+5 cello    Cello      solo     584 -        -       -        yes</code></pre>
+<p>프로그램이 각 트랙을 무엇으로 보고 있는지가 나옵니다. 결과가 여기에 달려 있으니, 틀린 곳은 render에서 바로잡습니다.</p>
+<ul>
+  <li><code>#</code>: 트랙 번호. render에서 이 번호로 트랙을 가리킵니다.</li>
+  <li><code>instrument</code>: 추정한 악기. <code>?</code>가 붙으면 이름에서 읽지 못해 짐작한 것입니다.</li>
+  <li><code>player</code>: 솔로인지 섹션인지.</li>
+  <li><code>notes</code>: 음 수. <code>32 +4</code>면 음악인 음 32개, 계산에서 빼는 음 4개입니다.</li>
+  <li><code>E</code>, <code>M</code>, <code>V</code>: 파일에 이미 있는 곡선(<code>curve</code>), 시작 값 하나(<code>value</code>), 없음(<code>-</code>).</li>
+  <li><code>string?</code>: 현악 트랙으로 보는지. <code>no</code>인 트랙은 <code>all</code>에 들어가지 않습니다.</li>
+</ul>
+
+<h3>2. 그린다</h3>
+<pre><code>uv run string-emotizer render 곡.mid all:EMV
+<span class="what">    현악 트랙 전부의 E, M, V를 그려 곡_emo.mid를 원본 옆에 씁니다</span>
+
+uv run string-emotizer render 곡.mid 1:EV 2:EM 3:V aggressive
+<span class="what">    1번의 E와 V, 2번의 E와 M, 3번의 V만 그립니다. 강도는 E·M·V 모두 aggressive</span>
+
+uv run string-emotizer render 곡.mid all:EMV --em aggressive --v subtle
+<span class="what">    E·M은 aggressive, 비브라토는 subtle로 따로 정합니다</span>
+
+uv run string-emotizer render 곡.mid all:EMV --inst 5=vc --solo 2 --section 3,4,5 --emphasis 0.5
+<span class="what">    악기와 솔로/섹션을 직접 정하고, 솔로 강조 0.5로 그립니다</span></code></pre>
+<p>끝나면 무엇으로 그렸는지를 알려 줍니다.</p>
+<pre><code>wrote 곡_emo.mid  (E and M aggressive, V subtle; solo emphasis 0)
+  2  violinI, 1st Violin, solo, generic:  E (CC11): 6519 events, M (CC1): 2798 events, V (CC21): 7956 events</code></pre>
+
+<h3>결과를 바꾸는 것들</h3>
+<p>화면에서 정할 수 있는 것은 명령에서도 모두 정할 수 있습니다.</p>
+<div class="scroll"><table class="named">
+  <tr><th>무엇</th><th>명령에서</th><th>안 적으면</th></tr>
+  <tr><td>그릴 트랙과 속성</td><td><code>1:EV 2:EM</code>처럼 트랙 번호와 속성. <code>all:EMV</code>는 현악 트랙 전부. 함께 적으면 번호로 적은 트랙은 적은 대로(<code>all:EMV 3:V</code>)</td><td>적은 트랙만 계산하고, 나머지는 원본 그대로</td></tr>
+  <tr><td>악기</td><td><code>--inst 1=vn1,3=va</code>. <code>vn1</code> 제1바이올린, <code>vn2</code> 제2바이올린, <code>va</code> 비올라, <code>vc</code> 첼로, <code>cb</code> 콘트라베이스</td><td>이름으로 읽고, 없으면 짐작</td></tr>
+  <tr><td>솔로/섹션</td><td><code>--solo 1,2</code>, <code>--section 3,4</code>. <code>--solo all</code>은 그리는 트랙 전부</td><td>이름과 편성으로 짐작</td></tr>
+  <tr><td>솔로 강조</td><td><code>--emphasis 0.5</code> (0~1)</td><td>0</td></tr>
+  <tr><td>강도 (E·M·V 함께)</td><td><code>aggressive</code>처럼 그냥 적습니다. <code>all</code>이면 다섯 강도의 파일(<code>곡_emo_subtle.mid</code> …)</td><td><code>normal</code></td></tr>
+  <tr><td>강도 (E·M과 V를 따로)</td><td><code>--em aggressive --v subtle</code>. 한쪽만 적으면 다른 쪽은 <code>normal</code>. <code>--v all</code>은 다섯 개(<code>곡_emo_v-subtle.mid</code> …), <code>--em all</code>도 다섯 개(<code>곡_emo_em-subtle.mid</code> …), <code>--em all --v all</code>은 스물다섯 개(<code>곡_emo_em-subtle_v-mild.mid</code> …)</td><td>둘 다 <code>normal</code></td></tr>
+  <tr><td>freeze</td><td><code>--freeze 2:M,3:E</code>. 계산에는 넣되 파일에 있던 값을 지킵니다. <code>--freeze all:M</code>은 그리는 트랙 전부</td><td>없음</td></tr>
+  <tr><td>CC 번호</td><td><code>--cc E=11,M=1,V=21</code></td><td>11, 1, 21</td></tr>
+  <tr><td>라이브러리</td><td><code>--library "Hall Strings"</code>(그리는 트랙 전부) 또는 <code>--library "1=Hall Strings,3=Other"</code>(트랙마다). 화면에서 측정해 둔 것</td><td><code>generic</code></td></tr>
+  <tr><td>개인 스타일</td><td><code>--personal rule</code> 또는 <code>--personal neural</code>. 화면에서 학습해 둔 것</td><td>쓰지 않음</td></tr>
+  <tr><td>저장할 파일</td><td><code>-o 출력.mid</code></td><td>원본 옆의 <code>곡_emo.mid</code></td></tr>
+</table></div>
+<ul>
+  <li><strong>그냥 적은 강도와 <code>--em</code>, <code>--v</code>는 함께 쓸 수 없습니다.</strong> <code>aggressive --v subtle</code>은 비브라토를 두 가지로 말하는 셈이라 거절합니다. 따로 정하려면 <code>--em aggressive --v subtle</code>로 적습니다.</li>
+  <li>적지 않은 트랙은 원본 그대로 남고 계산에도 들어가지 않습니다. 함께 연주하는 현악 트랙은 함께 적어야 화면에서와 같은 결과가 나옵니다.</li>
+  <li>적은 트랙에서 적지 않은 속성은 계산에서 빠지고, 파일에 원래 있던 값은 그대로 둡니다. 적은 속성은 파일에 곡선이 있어도 새로 그립니다.</li>
+  <li>라이브러리 추가와 측정, 개인 스타일 학습은 화면에서 합니다.</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="start">시작과 끝, 설치</h2>
+<pre><code>run.bat                 <span class="what">브라우저에 화면이 뜹니다 (포트 5858)</span>
+run.bat 5860            <span class="what">다른 포트로 띄웁니다</span>
+run.bat 곡.mid          <span class="what">그 파일을 바로 연 채로 뜹니다 (포트도 함께: run.bat 곡.mid 5860)</span>
+
+kill.bat                <span class="what">떠 있는 서버를 포트와 상관없이 모두 찾아 끕니다</span>
+kill.bat list           <span class="what">어떤 서버가 떠 있는지만 보여 줍니다</span>
+kill.bat 5860           <span class="what">그 포트의 서버만 끕니다</span></code></pre>
+<p>macOS와 Linux에서는 같은 이름의 <code>./run.sh</code>와 <code>./kill.sh</code>를 똑같이 씁니다.</p>
+<ul>
+  <li><strong>필요한 것은 uv 하나입니다.</strong> 처음 실행할 때만 uv가 Python과 패키지를 받아 옵니다. uv가 없으면 <code>run.bat</code>이 설치하는 방법을 알려 줍니다.</li>
+  <li><strong>MIDI 파일은 이 컴퓨터 밖으로 나가지 않습니다.</strong> 프로그램은 이 컴퓨터 안에서만 통하는 주소(127.0.0.1)로 뜨고, 그리기와 저장에 인터넷을 쓰지 않습니다.</li>
+  <li><strong>끝낼 때</strong>는 실행한 창에서 <kbd>Ctrl</kbd>+<kbd>C</kbd>를 누르거나, 창을 찾을 수 없으면 <code>kill.bat</code>을 실행합니다. <code>kill.bat</code>은 String Emotizer만 끕니다.</li>
+  <li><strong>프로그램을 새 판으로 바꾼 뒤</strong>에는 서버를 껐다 다시 띄워야 바뀐 것이 적용됩니다.</li>
+</ul>
+<h3>내가 만든 것이 있는 곳</h3>
+<p><code>string/user/</code> 폴더입니다. 라이브러리의 측정용 MIDI와 녹음, 측정 결과는 <code>user/libraries/이름/</code>에, 개인 스타일의 재료는 <code>user/personal/material/</code>에 있습니다. 다른 곳에 두려면 환경변수 <code>STRING_EMOTIZER_HOME</code>에 폴더를 적습니다.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="how">곡선은 어떻게 그려지나</h2>
+<ul>
+  <li><strong>세기(E와 M).</strong> 작곡가들이 손으로 그린 현악 CC 곡선 2,228개로 학습한 작은 신경망이 성부마다 곡선의 모양을 그립니다. 합주 분석이 성부의 역할과 곡 전체의 굴곡을 정해, 곡선이 서는 높이와 움직이는 폭을 줍니다.</li>
+  <li><strong>비브라토(V).</strong> 규칙으로 그립니다. 규칙의 숫자는 실제 현악 연주(한 사람씩 따로 녹음한 45개의 녹음)에서 잰 값에 맞췄습니다: 아주 짧은 음에는 없고, 음이 시작되고 곧 나와서 천천히 깊어지며, 음 끝에서 잦아듭니다. 높은 음역일수록 넓고, 콘트라베이스는 얕고, 가장 낮은 줄의 개방현 음에는 없습니다.</li>
+  <li><strong>같은 입력이면 같은 결과.</strong> 그리는 데 무작위는 없습니다.</li>
+</ul>
+<p>근거와 출처, 잰 값은 저장소의 <code>string/docs/render-research.md</code>에, 들어 있는 것들의 라이선스는 <code>string/docs/licenses.md</code>에 있습니다.</p>
+<h3>아직 확인되지 않은 것</h3>
+<ul>
+  <li>곡선을 귀로 듣고 다듬는 일이 남아 있습니다. E와 M을 나누는 방식, 강도, 역할마다의 높이는 첫 값입니다.</li>
+  <li>비브라토의 숫자는 솔로 연주에서 잰 것입니다. 섹션용 제품에 같은 숫자가 맞는지는 들어 봐야 합니다.</li>
+  <li>라이브러리 측정과 개인 스타일은 실제 제품과 실제 작업 파일로 시험하기 전입니다.</li>
+  <li>화면은 Edge와 Chrome에서만 확인했습니다.</li>
+</ul>
+
+<!-- ============================================================================================ -->
+<h2 id="trouble">막힐 때</h2>
+<div class="scroll"><table class="named">
+  <tr><th>이럴 때</th><th>이렇게</th></tr>
+  <tr><td>Render를 눌렀는데 곡선이 바뀌지 않는다</td><td>그 속성의 freeze가 켜져 있는지 봅니다. 파일에 곡선이 있던 속성은 freeze가 켜진 채로 열립니다. 새로 그리려면 freeze를 끕니다.</td></tr>
+  <tr><td>"계산할 것이 없습니다"라고 나온다</td><td>켜져 있는 트랙에 use가 켜진 속성이 하나도 없습니다. 트랙의 on과 use를 확인합니다.</td></tr>
+  <tr><td>트랙이 꺼진 채로 열린다</td><td>이름이 다른 악기이거나 드럼 채널의 트랙입니다. 현악이 맞다면 on을 켜고 악기를 고릅니다.</td></tr>
+  <tr><td>악기나 솔로/섹션이 틀리게 잡혔다</td><td>트랙 행에서 바꿉니다. 짐작한 악기는 기울어진 글씨로 보입니다.</td></tr>
+  <tr><td>DAW에서 비브라토가 과하게 들린다</td><td>V의 강도를 낮춰 다시 Render합니다. 그래도 이상하면 그 제품이 V의 CC 번호를 다른 용도로 듣는 것은 아닌지 <a href="#cc">CC 번호</a>를 확인합니다.</td></tr>
+  <tr><td>DAW에서 아무 변화가 없다</td><td>그 제품이 듣는 CC 번호가 11, 1, 21이 아닐 수 있습니다. 번호를 바꿔 다시 저장합니다.</td></tr>
+  <tr><td>소리가 나지 않는다</td><td>트랙이 on인지, 음량 슬라이더가 내려가 있지 않은지, 브라우저 탭이 음소거가 아닌지 봅니다. MuseScore 소리는 처음에 준비하는 시간이 있습니다.</td></tr>
+  <tr><td>저장한 파일을 뮤즈스코어에서 재생하니 미리듣기와 다르다</td><td>뮤즈스코어의 사운드폰트에서는 CC1이 비브라토입니다. <a href="#listen">듣기</a>의 설명을 보세요.</td></tr>
+  <tr><td>화면이 뜨지 않거나 포트를 쓸 수 없다고 한다</td><td><code>run.bat 5860</code>처럼 다른 포트로 띄웁니다. 전에 띄운 서버가 남아 있으면 <code>kill.bat list</code>로 확인하고 <code>kill.bat</code>으로 끕니다.</td></tr>
+  <tr><td>프로그램을 바꿨는데 그대로다</td><td>서버를 껐다 다시 띄우고, 브라우저에서 새로 고칩니다.</td></tr>
+</table></div>
+
+<footer>
+  <p>String Emotizer · <a href="https://github.com/incheol-kim/emotizer/tree/main/string">github.com/incheol-kim/emotizer</a> · MIT License</p>
+  <p>Directed by incheol-kim, coded with Claude Code.</p>
+</footer>
+
+</main>
+</div>
+
+<script>
+// Pictures that follow each other (.frames): one is shown at a time and they go on by
+// themselves; the sentences beside them say what each shows and choose one when pressed.
+// Without this script all of them are simply shown, one under the other.
+for (const figure of document.querySelectorAll('.frames')) {
+  const pictures = [...figure.querySelectorAll('.stage img')];
+  const said = [...figure.querySelectorAll('.said li')];
+  if (pictures.length < 2) continue;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const seconds = Number(figure.dataset.seconds) || 3;
+  let now = 0, timer = null;
+
+  const turn = document.createElement('div');
+  turn.className = 'turn';
+  const make = (label, name) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.setAttribute('aria-label', name);
+    turn.appendChild(button);
+    return button;
+  };
+  const back = make('◀', '앞 그림'), play = make('', ''), on = make('▶', '다음 그림');
+  const where = document.createElement('span');
+  where.className = 'where';
+  turn.appendChild(where);
+  figure.querySelector('.stage').after(turn);
+
+  const show = (place) => {
+    now = (place + pictures.length) % pictures.length;
+    pictures.forEach((picture, at) => picture.classList.toggle('now', at === now));
+    said.forEach((line, at) => line.classList.toggle('now', at === now));
+    where.textContent = `${now + 1} / ${pictures.length}`;
+  };
+  const stop = () => { clearInterval(timer); timer = null; play.textContent = '자동으로 넘기기'; play.setAttribute('aria-label', '자동으로 넘기기'); };
+  const go = () => { timer = setInterval(() => show(now + 1), seconds * 1000); play.textContent = '멈춤'; play.setAttribute('aria-label', '멈춤'); };
+  back.addEventListener('click', () => { stop(); show(now - 1); });
+  on.addEventListener('click', () => { stop(); show(now + 1); });
+  play.addEventListener('click', () => (timer ? stop() : go()));
+  said.forEach((line, at) => line.addEventListener('click', () => { stop(); show(at); }));
+
+  figure.classList.add('moving');
+  show(0);
+  if (still) stop(); else go();
+}
+</script>
+</body>
+</html>

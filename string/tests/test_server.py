@@ -98,6 +98,20 @@ def b64(data):
     return base64.b64encode(data).decode()
 
 
+def test_a_save_of_the_program_that_is_opened_is_offered_the_next_of_its_row(served, tmp_path):
+    base, _ = served
+    path = tmp_path / "piece_emo_001.mid"
+    path.write_bytes(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}]))
+    status, opened = call(base, "/api/open", {"path": str(path)})
+    assert status == 200 and opened["saveName"] == "piece_emo_002.mid"
+    # with incremental saving the number is one that is not there, and never the source
+    (tmp_path / "piece_emo_002.mid").write_bytes(b"x")
+    ask = {"midi": opened["midi"], "state": opened["state"], "folder": str(tmp_path), "name": opened["saveName"],
+           "incremental": True, "source": opened["source"]}
+    status, saved = call(base, "/api/save", ask)
+    assert status == 200 and saved["path"].endswith("piece_emo_003.mid") and saved["next"] == "piece_emo_004.mid"
+
+
 def test_the_page_and_its_files_are_served(served):
     base, _ = served
     status, page = call(base, "/")

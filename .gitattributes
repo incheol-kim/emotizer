@@ -17,3 +17,5 @@
 *.mp3 binary
 *.woff2 binary
 *.pdf binary
+# the manual as it is passed on: made from docs/manual.src.html, its pictures inside (no line-by-line comparison)
+string/docs/manual.html -diff linguist-generated

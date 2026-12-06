@@ -33,9 +33,22 @@ def _split(name: str) -> tuple[str, str]:
     return (name[:found.start()], found.group()) if found else (name, "")
 
 
+# A name the program itself gave: "..._emo", with what the command line adds for a strength
+# ("_subtle", "_em-mild", "_v-subtle"), and the number of an incremental save.
+_OWN = re.compile(r".+_emo(?:_(?:em-|v-)?(?:subtle|mild|normal|aggressive|extreme))*(?:_\d{3,})?", re.IGNORECASE)
+
+
 def default_name(source_name: str) -> str:
-    """The name offered for a save: "song.mid" -> "song_emo.mid"."""
-    return _split(source_name)[0] + "_emo.mid"
+    """The name offered for a save: "song.mid" -> "song_emo.mid".
+
+    A source that is itself one of the program's saves goes on in its row instead of getting a
+    second "_emo": "song_emo.mid" -> "song_emo_001.mid", "song_emo_001.mid" -> "song_emo_002.mid"
+    (an incremental save then counts on past the numbers that are there).
+    """
+    stem = _split(source_name)[0]
+    if _OWN.fullmatch(stem):
+        return bump(stem + ".mid")
+    return stem + "_emo.mid"
 
 
 def on_incremental(name: str) -> str:
