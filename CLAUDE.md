@@ -66,12 +66,15 @@ cd string
 run.bat [file.mid] [port]                 the page in the browser (run.sh on macOS and Linux); the usual port is 5858
 kill.bat [list] [port ...]                ends the servers that are running (kill.sh on macOS and Linux)
 uv run string-emotizer serve [file.mid] [--port 5858] [--no-open]
-uv run string-emotizer list <file.mid>    the tracks: number, name, guessed instrument, solo or section, notes, the file's own curves
+uv run string-emotizer list <file.mid>    the tracks: number, name, guessed instrument, solo or section, notes, the file's own curves,
+                                          whether it is taken for a string instrument
 uv run string-emotizer render <file.mid> 1:EV 2:EM 3:V aggressive
                                           renders those attributes of those tracks into <name>_emo.mid
-                                          (all: a file for each strength; -o, --freeze 2:M,3:E, --inst 1=vn1, --cc V=2,
-                                          --solo 1 --section 2 --contrast 0.5, --library "1=Name", --personal rule|neural)
-uv run pytest                             the Python tests (about 540, 70 seconds)
+                                          (all:EMV: every string track; all: a file for each strength; -o, --freeze 2:M,3:E,
+                                          --inst 1=vn1, --cc V=2, --solo 1 --section 2 (or all), --emphasis 0.5 (the page's solo
+                                          emphasis; --contrast is its older name), --library "1=Name", --personal rule|neural).
+                                          Everything the page sends to a render can be said here: keep it so (string/README.md has the table)
+uv run pytest                             the Python tests (about 550, 70 seconds)
 node --test "web-tests/*.test.js"         the page's pure parts (Node is used for nothing else)
 node tools/dev/page_check.mjs "http://127.0.0.1:5861/?demo=render" --wait=3 --shot=<png> --eval="emotizer.S.doc.tracks.length" --click="#play" --key=Space
                                           the page in a headless Edge or Chrome: a picture, values, what the console complained of

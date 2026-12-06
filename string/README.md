@@ -107,22 +107,77 @@ macOS와 Linux에서는 같은 이름의 `./run.sh`와 `./kill.sh`를 똑같이 
 
 ## 명령으로 쓰기
 
+화면을 띄우지 않고 명령 한 줄로 같은 일을 합니다. 먼저 트랙을 보고, 그다음 그립니다.
+
+### 1. 트랙을 본다
+
 ```
 uv run string-emotizer list 곡.mid
-    트랙 번호, 이름, 추정한 악기, 솔로/섹션, 음 수, 파일에 이미 있는 E/M/V 곡선을 보여 줍니다
-    (음 수가 32 +4면 음악인 음 32개, 계산에서 빼는 키 스위치 같은 음 4개)
-
-uv run string-emotizer render 곡.mid 1:EV 2:EM 3:V aggressive
-    1번 트랙의 E와 V, 2번 트랙의 E와 M, 3번 트랙의 V를 aggressive 강도로 그려
-    곡_emo.mid를 원본 옆에 씁니다. 원본은 건드리지 않습니다
 ```
 
-- 강도는 `subtle`, `mild`, `normal`, `aggressive`, `extreme` 가운데 하나이고, 안 적으면 `normal`입니다. `all`이라고 적으면 다섯 강도의 파일(`곡_emo_subtle.mid` …)을 한 번에 만듭니다.
-- 적지 않은 트랙은 원본 그대로 남습니다. 적은 트랙에서 적지 않은 속성은 계산에서 빠지고, 파일에 원래 있던 값은 그대로 둡니다. 적은 속성은 파일에 곡선이 있어도 새로 그립니다.
-- `-o 출력.mid`: 쓸 파일. `--freeze 2:M,3:E`: 계산에는 넣되 파일에 있던 값을 지킵니다. `--inst 1=vn1,3=va`: 악기 추정이 틀렸을 때(`vn1`, `vn2`, `va`, `vc`, `cb`). `--cc E=11,M=1,V=21`: CC 번호.
-- `--solo 1,2`, `--section 3`: 솔로/섹션 추측이 틀렸을 때. `--contrast 0.5`: 솔로 강조(0~1, 안 적으면 0).
-- `--library "Hall Strings"`: 적은 트랙 모두를 그 라이브러리에 맞춰 적습니다. `--library "1=Hall Strings,3=Other"`: 트랙마다. 라이브러리는 화면에서 추가하고 측정해 둔 것이어야 합니다.
-- `--personal rule` 또는 `--personal neural`: 개인 스타일로 그립니다(화면에서 학습해 둔 것).
+```
+곡.mid: 5 tracks with notes, 6:33.5
+# name     instrument player notes E (CC11) M (CC1) V (CC21) string?
+1 clarinet Viola ?    solo     843 -        -       -        no
+2 violinI  1st Violin solo     874 -        -       -        yes
+3 violinII 2nd Violin solo     727 -        -       -        yes
+4 viola    Viola      solo     613 -        -       -        yes
+5 cello    Cello      solo     584 -        -       -        yes
+```
+
+프로그램이 각 트랙을 **무엇으로 보고 있는지**가 나옵니다. 그리는 결과가 여기에 달려 있으니, 틀린 곳은 render에서 바로잡아 주세요.
+
+- **`#`**: 트랙 번호. render에서 이 번호로 트랙을 가리킵니다.
+- **`instrument`**: 추정한 악기. 뒤에 `?`가 붙으면 이름에서 읽지 못해 프로그램 번호나 음역으로 짐작한 것입니다. 틀렸으면 `--inst`로 정합니다.
+- **`player`**: 솔로(한 사람)인지 섹션(여럿)인지. 이름과 편성으로 추측한 것입니다. 틀렸으면 `--solo`, `--section`으로 정합니다.
+- **`notes`**: 음 수. `32 +4`면 음악인 음 32개, 계산에서 빼는 음(키 스위치 등) 4개입니다.
+- **`E`, `M`, `V`**: 파일에 이미 있는 곡선(`curve`), 시작 값 하나(`value`), 없음(`-`).
+- **`string?`**: 현악 트랙으로 보는지. `no`(다른 악기 이름이 붙었거나 드럼 채널)인 트랙은 `all`에 들어가지 않습니다.
+
+### 2. 그린다
+
+```
+uv run string-emotizer render 곡.mid all:EMV
+    현악 트랙 전부의 E·M·V를 그려 곡_emo.mid를 원본 옆에 씁니다. 원본은 건드리지 않습니다
+
+uv run string-emotizer render 곡.mid 1:EV 2:EM 3:V aggressive
+    1번 트랙의 E와 V, 2번 트랙의 E와 M, 3번 트랙의 V만 aggressive 강도로 그립니다
+
+uv run string-emotizer render 곡.mid all:EMV --inst 5=vc --solo 2 --section 3,4,5 --emphasis 0.5 aggressive
+    악기와 솔로/섹션을 직접 정하고, 솔로 강조 0.5로 그립니다
+```
+
+끝나면 무엇으로 그렸는지를 알려 줍니다(강도, 솔로 강조, 트랙마다 악기·솔로/섹션·라이브러리).
+
+```
+wrote 곡_emo.mid  (aggressive; solo emphasis 0.5)
+  2  violinI, 1st Violin, solo, generic:  E (CC11): 6519 events, M (CC1): 2798 events, V (CC21): 7956 events
+  …
+```
+
+### 결과를 바꾸는 것들
+
+화면에서 정할 수 있는 것은 명령에서도 모두 정할 수 있습니다.
+
+| 무엇 | 명령에서 | 안 적으면 |
+|---|---|---|
+| 그릴 트랙과 속성 (화면의 use) | `1:EV 2:EM`처럼 트랙 번호와 속성. `all:EMV`는 현악 트랙 전부. 둘을 함께 적으면 번호로 적은 트랙은 적은 대로 (`all:EMV 3:V`) | 적은 트랙만 계산하고, 나머지는 원본 그대로 |
+| 악기 | `--inst 1=vn1,3=va`. `vn1` 제1바이올린, `vn2` 제2바이올린, `va` 비올라, `vc` 첼로, `cb` 콘트라베이스 | 이름으로 읽고, 없으면 프로그램 번호와 음역으로 추정 (`list`에서 확인) |
+| 솔로/섹션 | `--solo 1,2`, `--section 3,4`. `--solo all`은 그리는 트랙 전부 | 이름과 편성으로 추정 (`list`에서 확인) |
+| 솔로 강조 (0~1) | `--emphasis 0.5` | 0: 솔로와 섹션을 똑같이 그림. 이때는 솔로/섹션이 결과에 영향이 없습니다 |
+| 강도 | `subtle`, `mild`, `normal`, `aggressive`, `extreme`. `all`이라고 적으면 다섯 강도의 파일(`곡_emo_subtle.mid` …)을 한 번에 | `normal` |
+| freeze | `--freeze 2:M,3:E`: 계산에는 넣되 파일에 있던 값을 지킵니다. `--freeze all:M`은 그리는 트랙 전부 | 없음 |
+| CC 번호 | `--cc E=11,M=1,V=21` | E 11, M 1, V 21 |
+| 라이브러리 (트랙마다) | `--library "Hall Strings"`: 그리는 트랙 전부. `--library "1=Hall Strings,3=Other"`: 트랙마다. 화면에서 추가하고 측정해 둔 것이어야 합니다 | `generic` |
+| 개인 스타일 | `--personal rule` 또는 `--personal neural` (화면에서 학습해 둔 것) | 쓰지 않음 |
+| 저장할 파일 | `-o 출력.mid` | 원본 옆의 `곡_emo.mid` |
+
+- **악기**는 음역과 성부의 역할(선율·부선율·패드·베이스)을 정하는 기준이고, 비브라토의 깊이도 악기마다 다릅니다.
+- **솔로 강조**를 올리면 솔로 트랙은 더 많이 움직이고 비브라토가 깊어집니다. 자세한 것은 위의 "솔로와 섹션"에 있습니다.
+- 적지 않은 트랙은 원본 그대로 남고, 계산에도 들어가지 않습니다(다른 트랙의 역할을 정할 때도 보지 않습니다). 함께 연주하는 현악 트랙은 함께 적어야 화면에서와 같은 결과가 나옵니다.
+- 적은 트랙에서 적지 않은 속성은 계산에서 빠지고, 파일에 원래 있던 값은 그대로 둡니다. 적은 속성은 파일에 곡선이 있어도 새로 그립니다.
+- `--contrast`는 `--emphasis`의 예전 이름이고 그대로 쓸 수 있습니다.
+- 라이브러리 추가·측정과 개인 스타일 학습은 화면에서 합니다.
 - `run.bat list 곡.mid`처럼 `run.bat` 뒤에 적어도 같습니다.
 
 ## 곡선은 어떻게 그려지나

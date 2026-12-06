@@ -382,3 +382,86 @@ def test_the_page_is_started_on_the_port_and_with_the_file_that_are_written_bare
 def test_a_port_that_is_none_is_refused(capsys):
     assert main(["serve", "--no-open", "--port", "70000"]) == 2
     assert "between 1 and 65535" in capsys.readouterr().err
+
+
+# --- everything the page can set, from the command line ---------------------------------------------
+
+def test_emphasis_is_the_pages_solo_emphasis_and_contrast_its_older_name(concerto, tmp_path, capsys):
+    words = [str(concerto), "1:EM", "2:EM", "3:EM", "4:EM", "--solo", "1"]
+    assert main(["render", *words, "--emphasis", "1", "-o", str(tmp_path / "emphasis.mid")]) == 0
+    assert main(["render", *words, "--contrast", "1", "-o", str(tmp_path / "contrast.mid")]) == 0
+    assert main(["render", *words, "-o", str(tmp_path / "plain.mid")]) == 0
+    assert (tmp_path / "emphasis.mid").read_bytes() == (tmp_path / "contrast.mid").read_bytes()
+    assert (tmp_path / "emphasis.mid").read_bytes() != (tmp_path / "plain.mid").read_bytes()
+    capsys.readouterr()
+    assert main(["render", str(concerto), "1:EM", "--emphasis", "1.5"]) == 2
+    assert "--emphasis" in capsys.readouterr().err
+
+
+def test_all_names_every_string_track(tmp_path):
+    path = tmp_path / "piece.mid"
+    path.write_bytes(make_midi([
+        {"name": "Violin 1", "notes": [(0, 4, 72, 80), (4, 4, 74, 80)]},
+        {"name": "Flute", "notes": [(0, 4, 84, 80), (4, 4, 86, 80)]},
+        {"name": "Viola", "notes": [(0, 8, 60, 80)]},
+        {"name": "Cello", "notes": [(0, 8, 48, 80)]},
+    ]))
+    assert main(["render", str(path), "all:EV", "-o", str(tmp_path / "all.mid")]) == 0
+    assert main(["render", str(path), "1:EV", "3:EV", "4:EV", "-o", str(tmp_path / "each.mid")]) == 0
+    assert (tmp_path / "all.mid").read_bytes() == (tmp_path / "each.mid").read_bytes()
+    out = parse_midi((tmp_path / "all.mid").read_bytes())
+    assert has(out, 1, 11) and has(out, 1, 21) and not has(out, 1, 1)
+    assert not out.tracks[1].cc  # the flute is no string: all does not name it
+
+
+def test_a_track_named_beside_all_is_as_it_is_named(piece, tmp_path):
+    assert main(["render", str(piece), "all:EMV", "2:V", "-o", str(tmp_path / "out.mid")]) == 0
+    out = parse_midi((tmp_path / "out.mid").read_bytes())
+    assert has(out, 1, 11) and has(out, 1, 1) and has(out, 1, 21)
+    assert has(out, 2, 21) and not has(out, 2, 11) and not has(out, 2, 1)
+
+
+def test_all_in_freeze_solo_and_section(concerto, tmp_path, capsys):
+    words = [str(concerto), "all:EM", "--emphasis", "1"]
+    assert main(["render", *words, "--solo", "all", "-o", str(tmp_path / "solos.mid")]) == 0
+    assert main(["render", *words, "--solo", "1,2,3,4", "-o", str(tmp_path / "each.mid")]) == 0
+    assert (tmp_path / "solos.mid").read_bytes() == (tmp_path / "each.mid").read_bytes()
+    # a track named by its number is what its number says, whatever all says
+    assert main(["render", *words, "--section", "all", "--solo", "1", "-o", str(tmp_path / "one.mid")]) == 0
+    assert main(["render", *words, "--section", "2,3,4", "--solo", "1", "-o", str(tmp_path / "one-each.mid")]) == 0
+    assert (tmp_path / "one.mid").read_bytes() == (tmp_path / "one-each.mid").read_bytes()
+    assert main(["render", str(concerto), "all:E", "--freeze", "all:M", "-o", str(tmp_path / "frozen.mid")]) == 0
+    assert main(["render", str(concerto), "1:E", "2:E", "3:E", "4:E", "--freeze", "1:M,2:M,3:M,4:M", "-o", str(tmp_path / "frozen-each.mid")]) == 0
+    assert (tmp_path / "frozen.mid").read_bytes() == (tmp_path / "frozen-each.mid").read_bytes()
+
+
+def test_all_without_a_string_track_is_refused(tmp_path, capsys):
+    path = tmp_path / "winds.mid"
+    path.write_bytes(make_midi([{"name": "Flute", "notes": [(0, 4, 84, 80)]}, {"name": "Oboe", "notes": [(0, 4, 72, 80)]}]))
+    assert main(["render", str(path), "all:E"]) == 2
+    assert "no track" in capsys.readouterr().err
+
+
+def test_a_render_says_what_it_was_made_with(concerto, capsys):
+    assert main(["render", str(concerto), "1:EMV", "3:EM", "aggressive", "--emphasis", "0.5", "--solo", "1", "--inst", "3=vc"]) == 0
+    said = capsys.readouterr().out.splitlines()
+    assert "aggressive" in said[0] and "solo emphasis 0.5" in said[0]
+    first, third = said[1], said[2]
+    assert "1st Violin" in first and "solo" in first and "generic" in first
+    assert "Cello" in third and "section" in third
+
+
+def test_list_says_how_a_guess_is_put_right(concerto, capsys):
+    assert main(["list", str(concerto)]) == 0
+    last = capsys.readouterr().out.splitlines()[-1]
+    assert "--inst" in last and "vn1, vn2, va, vc, cb" in last and "--emphasis" in last
+
+
+def test_list_says_which_tracks_are_taken_for_strings(tmp_path, capsys):
+    path = tmp_path / "piece.mid"
+    path.write_bytes(make_midi([{"name": "Violin 1", "notes": [(0, 4, 72, 80)]}, {"name": "Flute", "notes": [(0, 4, 84, 80)]}]))
+    assert main(["list", str(path)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[1].split()[-1] == "string?"
+    assert lines[2].split()[-1] == "yes" and lines[3].split()[-1] == "no"  # all:EMV names the first, not the second
+    assert "all" in lines[-1]

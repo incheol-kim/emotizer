@@ -28,7 +28,8 @@ from .render.style import GENERAL
 from .server import DEFAULT_PORT, make_server
 from .userdata import home
 
-_TRACK_WORD = re.compile(r"(\d+):([EMV]+)", re.IGNORECASE)
+_TRACK_WORD = re.compile(r"(\d+|all):([EMV]+)", re.IGNORECASE)
+ALL = "all"  # in the place of a track number: every track that is taken for a string instrument
 
 
 class _Refused(Exception):
@@ -75,21 +76,26 @@ def build_parser() -> argparse.ArgumentParser:
         "render", help="render tracks of a file and write the result beside it",
         description="Renders the named attributes of the named tracks and writes <name>_emo.mid beside the file. "
                     "A track that is not named is left as it is; of a named track, a curve the file has for an "
-                    "attribute that is not named is kept.")
+                    "attribute that is not named is kept. What the program takes each track for (its instrument, "
+                    "one player or a section) is shown by: string-emotizer list <file>.")
     rendering.add_argument("file")
     rendering.add_argument("what", nargs="+", metavar="N:EMV | strength",
-                           help=f"a track number with the attributes to render (1:EV), any number of them, and at most "
-                                f"one strength: {', '.join(INTENSITIES)} (normal when left out), or all for a file of each")
+                           help=f"a track number with the attributes to render (1:EV; all:EMV for every string track), any "
+                                f"number of them, and at most one strength: {', '.join(INTENSITIES)} (normal when left "
+                                f"out), or all for a file of each")
     rendering.add_argument("-o", "--output", metavar="FILE", help="the file to write (not with all)")
     rendering.add_argument("--freeze", default="", metavar="N:EMV,...",
-                           help="attributes that take part in the computation and keep the file's own curve")
+                           help="attributes that take part in the computation and keep the file's own curve (all:M: of every rendered track)")
     rendering.add_argument("--inst", default="", metavar="N=INSTRUMENT,...",
                            help=f"the instrument of a track when the guess is wrong: {', '.join(INSTRUMENTS)}")
     rendering.add_argument("--cc", default="", metavar="E=11,M=1,V=21", help="other controller numbers")
-    rendering.add_argument("--solo", default="", metavar="N,...", help="tracks that are one player, when the guess is wrong")
-    rendering.add_argument("--section", default="", metavar="N,...", help="tracks that are a section, when the guess is wrong")
-    rendering.add_argument("--contrast", type=float, default=0.0, metavar="0..1",
-                           help="how differently a solo player is drawn from a section (0, the usual: no difference)")
+    rendering.add_argument("--solo", default="", metavar="N,...",
+                           help="tracks that are one player, when the guess is wrong (all: every rendered track)")
+    rendering.add_argument("--section", default="", metavar="N,...",
+                           help="tracks that are a section, when the guess is wrong (all: every rendered track)")
+    rendering.add_argument("--emphasis", "--contrast", dest="emphasis", type=float, default=0.0, metavar="0..1",
+                           help="the page's solo emphasis: how differently a solo player is drawn from a section "
+                                "(0, the usual: no difference; --contrast is its older name)")
     rendering.add_argument("--library", default="", metavar="NAME | N=NAME,...",
                            help="the measured library the curves are written for: one for every track, or track by track "
                                 "(libraries are added and measured in the page)")
@@ -133,7 +139,7 @@ def _list(args) -> int:
     path, _, doc, state = _open(args.file)
     seconds = float(doc.tempo.seconds(doc.length))
     print(f"{path.name}: {len(doc.tracks)} tracks with notes, {int(seconds // 60)}:{seconds % 60:04.1f}")
-    rows = [("#", "name", "instrument", "player", "notes", *(f"{a} (CC{state.cc[a]})" for a in ATTRS))]
+    rows = [("#", "name", "instrument", "player", "notes", *(f"{a} (CC{state.cc[a]})" for a in ATTRS), "string?")]
     for track in doc.tracks:
         own = []
         for a in ATTRS:
@@ -144,29 +150,39 @@ def _list(args) -> int:
                     for place, note in enumerate(track.notes))
         others = len(track.notes) - music
         rows.append((str(track.number), track.name or "(no name)", _instrument(state, track.id),
-                     "solo" if state.tracks[track.id].solo else "section", f"{music} +{others}" if others else str(music), *own))
+                     "solo" if state.tracks[track.id].solo else "section", f"{music} +{others}" if others else str(music), *own,
+                     "yes" if state.tracks[track.id].on else "no"))
     widths = [max(len(row[column]) for row in rows) for column in range(len(rows[0]))]
     for row in rows:
         print(" ".join(cell.rjust(width) if column in (0, 4) else cell.ljust(width)
                        for column, (cell, width) in enumerate(zip(row, widths))).rstrip())
-    print("? : the instrument was guessed from the program number or the range (--inst sets it); "
-          "solo or section is a guess too (--solo, --section), and matters only with --contrast; "
-          "+N: notes that are no music (key switches, a note that holds the place): left out of the computation, saved as they came")
+    print(f"? : the instrument was guessed from the program number or the range (render --inst 3=va sets it: {', '.join(INSTRUMENTS)}); "
+          "solo or section is a guess too (--solo 1,2 --section 3 set it), and matters only with a solo emphasis (--emphasis 0..1); "
+          "+N: notes that are no music (key switches, a note that holds the place): left out of the computation, saved as they came; "
+          "string?: no: named as another instrument, or on the drum channel: all:EMV does not name it (its number does)")
     return 0
 
 
-def _track_words(words: list[str], what_for: str) -> dict[int, set[str]]:
-    """["1:EV", "2:m"] -> {1: {"E", "V"}, 2: {"M"}}."""
-    found: dict[int, set[str]] = {}
+def _track_words(words: list[str], what_for: str) -> dict[int | str, set[str]]:
+    """["1:EV", "2:m", "all:V"] -> {1: {"E", "V"}, 2: {"M"}, ALL: {"V"}}."""
+    found: dict[int | str, set[str]] = {}
     for word in words:
         match = _TRACK_WORD.fullmatch(word)
         if not match:
             raise _Refused(f"'{word}' is not a track with attributes to {what_for} (written as 1:EV)")
-        number = int(match.group(1))
+        number = ALL if match.group(1).lower() == ALL else int(match.group(1))
         if number in found:
-            raise _Refused(f"track {number} is named twice")
+            raise _Refused(f"{'all' if number == ALL else f'track {number}'} is named twice")
         found[number] = set(match.group(2).upper())
     return found
+
+
+def _spread(found: dict[int | str, set[str]], over: list[int]) -> dict[int, set[str]]:
+    """What "all" stands for put in its place: the tracks `over`. A track that is also named by
+    its number is as its number says."""
+    if ALL not in found:
+        return found
+    return {**{number: set(found[ALL]) for number in over}, **{number: said for number, said in found.items() if number != ALL}}
 
 
 def _what(words: list[str]) -> tuple[dict[int, set[str]], str]:
@@ -207,6 +223,15 @@ def _render(args) -> int:
     frozen = _track_words([word for word in args.freeze.split(",") if word], "freeze")
     path, data, doc, state = _open(args.file, _numbers(args.cc))
     id_of = {track.number: track.id for track in doc.tracks}
+    # "all" is every track the program takes for a string instrument (as the page opens the file),
+    # and in --freeze, --solo and --section every track that is rendered.
+    if ALL in tracks:
+        strings = [track.number for track in doc.tracks if state.tracks[track.id].on]
+        if not strings:
+            raise _Refused("all: no track of this file is taken for a string instrument (string-emotizer list shows "
+                           "what each is taken for; name the tracks by their numbers)")
+        tracks = _spread(tracks, strings)
+    frozen = _spread(frozen, sorted(tracks))
 
     def known(number: int) -> str:
         if number not in id_of:
@@ -243,14 +268,24 @@ def _render(args) -> int:
         state.tracks[known(int(number))].guessed = False
 
     # One player or a section, and how different the two are to be.
-    if not 0 <= args.contrast <= 1:
-        raise _Refused(f"--contrast {args.contrast:g}: the difference between solo and section is between 0 and 1")
-    state.solo_contrast = args.contrast
+    if not 0 <= args.emphasis <= 1:
+        raise _Refused(f"--emphasis {args.emphasis:g}: the solo emphasis is between 0 and 1")
+    state.solo_contrast = args.emphasis
+    said = {option: [word.strip() for word in (getattr(args, option[2:]) or "").split(",") if word.strip()]
+            for option in ("--solo", "--section")}
+    if all(any(word.lower() == ALL for word in words) for words in said.values()):
+        raise _Refused("all is named both with --solo and with --section")
+    for option, solo in (("--solo", True), ("--section", False)):  # first what is said of all, then track by track
+        if any(word.lower() == ALL for word in said[option]):
+            for number in tracks:
+                state.tracks[known(number)].solo = solo
     chosen = {}
     for option, solo in (("--solo", True), ("--section", False)):
-        for word in filter(None, (getattr(args, option[2:]) or "").split(",")):
-            if not word.strip().isdecimal():
-                raise _Refused(f"'{word}': {option} takes track numbers, as 1,3")
+        for word in said[option]:
+            if word.lower() == ALL:
+                continue
+            if not word.isdecimal():
+                raise _Refused(f"'{word}': {option} takes track numbers, as 1,3 (or all)")
             id = known(int(word))
             if chosen.get(id, solo) != solo:
                 raise _Refused(f"track {int(word)} is named both with --solo and with --section")
@@ -314,7 +349,8 @@ def _render(args) -> int:
             target.write_bytes(written)
         except OSError as error:
             raise _Refused(f"{target}: cannot be written ({error.strerror or error}); is it open in another program?") from error
-        print(f"wrote {target}  ({one})")
+        print(f"wrote {target}  ({one}; solo emphasis {state.solo_contrast:g}"
+              + (f"; personal style: {args.personal}" if args.personal else "") + ")")
         if place > 0:
             continue  # the tracks are said once
         for number in sorted(tracks):
@@ -324,7 +360,7 @@ def _render(args) -> int:
                        for a in ATTRS if track.use[a] and not track.freeze[a]]
             kept = [a for a in ATTRS if track.freeze[a]]
             name = doc.tracks[number - 1].name or "(no name)"
-            print(f"  {number}  {name}, {_instrument(state, id)}:  {', '.join(written)}"
+            print(f"  {number}  {name}, {_instrument(state, id)}, {'solo' if track.solo else 'section'}, {track.library}:  {', '.join(written)}"
                   + (f"; kept as the file has it: {', '.join(kept)}" if kept else ""))
     return 0
 
