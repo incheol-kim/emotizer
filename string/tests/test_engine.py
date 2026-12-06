@@ -58,16 +58,44 @@ def test_the_melody_gets_more_vibrato_than_the_bass_on_notes_as_long():
     ]))
     intent = made(doc)
     assert intent["1"].vibrato.max() > intent["4"].vibrato.max() * 1.3
-    assert intent["4"].vibrato.max() > 0.1  # the bass still has some
+    assert intent["4"].vibrato.max() > 0.04  # the bass still has some
 
 
-def test_a_long_notes_vibrato_begins_late_and_at_a_third():
+def test_a_long_notes_vibrato_begins_soon_at_a_third_and_grows_slowly():
     doc = parse_midi(make_midi([{"name": "Violin", "notes": [(0, 8, 72, 80)]}]))  # four seconds
     intent = made(doc)["1"]
     begun = np.argmax(intent.vibrato > 0)
-    assert 0.55 <= intent.t[begun] <= 0.65  # the delay of a long note
+    assert 0.05 <= intent.t[begun] <= 0.15  # players begin within a tenth of a second
     assert intent.vibrato[begun] == pytest.approx(intent.vibrato.max() / 3, rel=0.15)
-    assert intent.vibrato[-1] < intent.vibrato.max() * 0.6  # eased at the note's end
+    # ... but take their time to the whole depth: the longer the note, the longer
+    whole = intent.t[np.argmax(intent.vibrato >= intent.vibrato.max() * 0.97)]
+    assert 0.5 <= whole <= 1.0
+    assert intent.vibrato[-1] < intent.vibrato.max() * 0.3  # nearly gone at the note's end
+
+
+def deepest(notes, name="Violin"):
+    """The deepest vibrato of a track that plays `notes` alone."""
+    return float(made(parse_midi(make_midi([{"name": name, "notes": notes}])))["1"].vibrato.max())
+
+
+def test_a_note_of_half_a_second_has_a_vibrato_worth_the_name():
+    # (players vibrate on more than half of such notes; the rules once gave them a wisp)
+    assert deepest([(0, 1, 72, 80)]) > 0.4 * deepest([(0, 4, 72, 80)])
+    assert deepest([(0, 0.4, 72, 80)]) == 0  # a fifth of a second: none
+
+
+def test_the_lowest_string_played_open_has_no_vibrato():
+    for name, lowest in (("Violin", 55), ("Viola", 48), ("Cello", 36)):
+        assert deepest([(0, 4, lowest, 80)], name) == 0, name  # no finger on the string
+        assert deepest([(0, 4, lowest + 1, 80)], name) > 0.1, name
+
+
+def test_vibrato_is_wider_high_up_the_instrument():
+    assert deepest([(0, 4, 91, 80)]) > 1.5 * deepest([(0, 4, 62, 80)])
+
+
+def test_the_double_bass_has_little_vibrato():
+    assert 0 < deepest([(0, 4, 40, 80)], "Contrabass") < 0.5 * deepest([(0, 4, 52, 80)], "Cello")
 
 
 def test_a_track_of_key_switches_alone_gets_a_single_value():
@@ -99,13 +127,16 @@ def test_a_model_made_for_other_features_is_not_used(tmp_path, monkeypatch):
 
 
 def test_notes_barely_long_enough_do_not_flutter():
-    # eighths at 72 (0.42 s): just over the shortest note that may have vibrato; a wisp of it on
+    # sixteenths at 50 (0.3 s): just over the shortest note that may have vibrato; a wisp of it on
     # every note would be a flutter of tiny values
-    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(i * 0.5, 0.5, 72 + i % 5, 80) for i in range(24)]}], tempos=[(0, 72)]))
+    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(i * 0.25, 0.25, 72 + i % 5, 80) for i in range(24)]}], tempos=[(0, 50)]))
     assert made(doc)["1"].vibrato.max() == 0
-    # at half a second and more there is some
-    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(i, 1, 72 + i % 5, 80) for i in range(12)]}], tempos=[(0, 100)]))
-    assert made(doc)["1"].vibrato.max() > 0.1
+    # eighths at 72 (0.42 s): players vibrate on one such note in four, the rules lightly on all
+    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(i * 0.5, 0.5, 72 + i % 5, 80) for i in range(24)]}], tempos=[(0, 72)]))
+    light = made(doc)["1"].vibrato.max()
+    # at a second there is a whole one
+    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(i, 1, 72 + i % 5, 80) for i in range(12)]}], tempos=[(0, 60)]))
+    assert 0.1 < light < 0.6 * made(doc)["1"].vibrato.max()
 
 
 def test_where_the_models_curve_stands_is_known_and_widens_it_within_reason():

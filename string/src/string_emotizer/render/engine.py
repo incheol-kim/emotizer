@@ -48,16 +48,27 @@ LIVELIEST = (0.80, 0.30)  # ... up to what 95 of 100 of the curves it learned fr
 SOLO_VIBRATO, SOLO_VIBRATO_AMONG_SECTIONS = 0.25, 0.15  # a player's vibrato is this much deeper; among sections this much more
 SECTION_NARROWER, SECTION_BELOW, SECTION_LESS_VIBRATO = 0.25, 0.05, 0.15  # what sections give way by while a player plays
 
-# Vibrato. A note of NO_VIBRATO seconds or fewer gets none, from VIBRATO_FULL its whole depth.
-NO_VIBRATO, VIBRATO_FULL = 0.35, 0.65
-VIBRATO_DELAY = 0.6  # seconds before it begins, on a note of DELAY_FULL seconds and more (less on shorter ones)
-DELAY_FULL = 1.5
-VIBRATO_RISE = 0.35  # seconds from its first third to the whole depth
-VIBRATO_RELEASE = 0.3  # seconds at the end of a note over which it eases
-VIBRATO_BY_ROLE = np.array([1.0, 0.85, 0.7, 0.6])
-VIBRATO_BY_FAMILY = {"violin": 1.0, "viola": 0.95, "cello": 0.9, "bass": 0.6}
+# Vibrato. The numbers are fitted to what string players do: the pitch curves of 45 recordings of
+# single players (URMP; research/urmp_fit.py fits them, docs/render-research.md says what was
+# found). What players do on the average of equal notes is what is drawn: where four of five
+# vibrate, four fifths of the depth.
+# A note of NO_VIBRATO seconds or fewer gets none, from VIBRATO_FULL its whole depth, evenly in between.
+NO_VIBRATO, VIBRATO_FULL = 0.22, 0.55
+VIBRATO_DELAY = 0.1  # seconds before it begins, on a note of DELAY_FULL seconds and more (less on shorter ones)
+DELAY_FULL = 1.8
+VIBRATO_RISE = (0.18, 0.12)  # seconds from its first third to the whole depth: this, and this much of the note's length
+VIBRATO_RELEASE = 0.4  # seconds at the end of a note over which it eases
+VIBRATO_AT_END = 0.15  # ... to this much of its depth
+VIBRATO_BY_LEVEL = (0.46, 0.14)  # the depth where the line is softest, and what its loudest adds to it
+VIBRATO_BY_REGISTER = 0.5  # this much wider an octave and a half above the middle of the instrument, and narrower below
+VIBRATO_BY_ROLE = np.array([1.0, 0.95, 0.7, 0.9])  # (URMP has no pad: its number is as it was)
+# (The bass: URMP's bass players vibrate on one long note in ten, and shallowly. They are few,
+# so the number stands between what they do and what was assumed before, 0.6.)
+VIBRATO_BY_FAMILY = {"violin": 1.0, "viola": 1.0, "cello": 0.9, "bass": 0.3}
+VIBRATO_LAST_OF_PHRASE = 0.8
+LOWEST_STRING = {"violin": 55, "viola": 48, "cello": 36, "bass": 28}  # played open: no finger on it, no vibrato
 JOINED = 0.1  # notes with less than this many seconds between them are joined: the vibrato carries over
-LEAST_VIBRATO = 0.03  # a depth below this is left out: a wisp on every short note is only a flutter of values
+LEAST_VIBRATO = 0.08  # a depth below this is left out: a wisp on every short note is only a flutter of values
 
 
 def shape_gain(folder=None) -> float:
@@ -152,25 +163,30 @@ def _vibrato(t: np.ndarray, line: Line, ctx: Context, level: np.ndarray, style: 
         if length <= NO_VIBRATO:
             carried = 0.0
             continue
-        grown = min(1.0, (length - NO_VIBRATO) / (VIBRATO_FULL - NO_VIBRATO)) ** 2  # slowly at first
+        if pitch == LOWEST_STRING[line.family]:
+            carried = 0.0
+            continue
+        grown = min(1.0, (length - NO_VIBRATO) / (VIBRATO_FULL - NO_VIBRATO))
         delay = style.vibrato_delay * VIBRATO_DELAY * min(1.0, (length - NO_VIBRATO) / (DELAY_FULL - NO_VIBRATO))
+        # (a style's vibrato comes sooner or later as a whole; at once at the soonest)
+        rise = max(0.02, style.vibrato_delay * (VIBRATO_RISE[0] + VIBRATO_RISE[1] * length))
         frame = min(int((start + end) / 2 * FRAME_HZ), len(level) - 1)
         begun = min(int(start * FRAME_HZ), len(level) - 1)
         role = ctx.roles[line.id][begun]
-        register = 1 + 0.15 * np.clip((pitch - lowest - 18) / 18, -1, 1)  # wider higher up the instrument
+        register = 1 + VIBRATO_BY_REGISTER * np.clip((pitch - lowest - 18) / 18, -1, 1)  # wider higher up the instrument
         by_role = VIBRATO_BY_ROLE[role]
         if more is not None:
             by_role = (by_role + as_melody[begun] * (VIBRATO_BY_ROLE[0] - by_role)) * more[begun]
-        target = ((0.30 + 0.45 * level[frame]) * grown * by_role * VIBRATO_BY_FAMILY[line.family] * register
-                  * (0.85 if last_of_phrase[i] else 1.0) * style.vibrato_depth)
+        target = ((VIBRATO_BY_LEVEL[0] + VIBRATO_BY_LEVEL[1] * level[frame]) * grown * by_role * VIBRATO_BY_FAMILY[line.family]
+                  * register * (VIBRATO_LAST_OF_PHRASE if last_of_phrase[i] else 1.0) * style.vibrato_depth)
         first, last = np.searchsorted(t, [start, end])
         inside = t[first:last]
         # A note joined to the one before does not begin without vibrato: what the other ended
         # with carries over (no more than this note's own first third), and it grows sooner.
         begins_at = min(held_over, target / 3) / target if target > 0 else 0.0
         since = inside - start - (delay / 2 if held_over else delay)
-        onset = np.where(since >= 0, 1 / 3 + 2 / 3 * np.clip(since / VIBRATO_RISE, 0, 1), begins_at)
-        ease = 0.4 + 0.6 * np.clip((end - inside) / VIBRATO_RELEASE, 0, 1)
+        onset = np.where(since >= 0, 1 / 3 + 2 / 3 * np.clip(since / rise, 0, 1), begins_at)
+        ease = VIBRATO_AT_END + (1 - VIBRATO_AT_END) * np.clip((end - inside) / VIBRATO_RELEASE, 0, 1)
         of_note = target * onset * ease
         if len(of_note) and of_note.max() >= LEAST_VIBRATO:
             depth[first:last] = np.maximum(depth[first:last], of_note)

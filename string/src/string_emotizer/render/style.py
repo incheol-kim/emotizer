@@ -24,7 +24,7 @@ class Style:
     e_reference: float = E_REFERENCE  # where E stands when the curve is at its large flow (split.py)
     flow_seconds: float = FLOW_SECONDS  # how slow the large flow is that goes to M
     vibrato_depth: float = 1.0  # the rules' depth is multiplied by this
-    vibrato_delay: float = 1.0  # and the time before a long note's vibrato begins by this
+    vibrato_delay: float = 1.0  # and the time a note's vibrato takes to come (before it begins, and to its whole depth) by this
     model: Path | None = None  # the folder of a model of one's own (dynamics.onnx, dynamics.json); None: the general one
 
 

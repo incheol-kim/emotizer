@@ -43,6 +43,7 @@ String Emotizer가 넣어 쓰거나 받아 쓰는 것들입니다. 연구에 참
 | ONNX, onnxscript | 모델을 파일로 내보내기 | Apache-2.0, MIT |
 | Matplotlib | 곡선 그림 | PSF 계열 |
 | MuseScore Studio 4 | 시험 곡을 악보에서 MIDI로 바꿀 때 한 번 씀 | GPL-3.0 (프로그램으로 실행만 함) |
+| URMP (University of Rochester Multi-modal Music Performance dataset), `datadryad.org/dataset/doi:10.5061/dryad.ng3r749` | 비브라토 규칙의 숫자를 실제 현악 연주에 맞추고, 세기 곡선을 실제 연주와 견주는 데 씀 (`string/research/urmp*.py`). 자료는 저장소와 프로그램에 넣지 않았고, 거기서 잰 숫자만 엔진에 들어 있습니다 | CC0-1.0 (Dryad 사본). 자료를 만든 분들이 인용을 부탁한 논문: Bochen Li\*, Xinzhao Liu\*, Karthik Dinesh, Zhiyao Duan, Gaurav Sharma, "Creating a multi-track classical music performance dataset for multi-modal music analysis: Challenges, insights, and applications", IEEE Transactions on Multimedia, 2018 (\* equal contribution) |
 
 ## 지키는 것
 

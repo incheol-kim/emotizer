@@ -117,13 +117,13 @@ def test_short_notes_get_no_vibrato():
     assert [value for _, value in events] == [0]
 
 
-def test_a_long_note_gets_vibrato_after_a_while():
+def test_a_long_note_gets_vibrato_after_a_moment():
     doc = parse_midi(make_midi([{"name": "Violin", "notes": [(0, 8, 72, 80)]}]))  # four seconds
     events = render(doc, state_of(doc, {"1": "V"}))["1"]["V"]
     assert events[0] == (0, 0)  # none at the start of the note
     first_vibrato = next(tick for tick, value in events if value > 0)
-    assert first_vibrato >= 0.5 * 960  # half a second and more
-    assert max(value for _, value in events) > 60
+    assert 0.05 * 960 <= first_vibrato <= 0.2 * 960  # a moment: about a tenth of a second
+    assert max(value for _, value in events) > 45
 
 
 @pytest.mark.parametrize("uses", [{}, {"1": "", "2": ""}])
@@ -200,8 +200,8 @@ def test_no_event_after_the_last_note():
 
 @pytest.mark.parametrize("start", [0.0, 0.11, 0.37, 1.003, 2.9, 7.77])
 def test_a_note_of_just_the_shortest_length_gets_no_vibrato_wherever_it_begins(start):
-    # 0.35 seconds is 0.7 beats at 120; where the note begins must not decide it
-    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(start * 2 + i * 2, 0.7, 72, 80) for i in range(6)]}]))
+    # 0.22 seconds is 0.44 beats at 120; where the note begins must not decide it
+    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(start * 2 + i * 2, 0.44, 72, 80) for i in range(6)]}]))
     assert [value for _, value in render(doc, state_of(doc, {"1": "V"}))["1"]["V"]] == [0]
 
 

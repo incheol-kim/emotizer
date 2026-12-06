@@ -4,7 +4,7 @@
 
 MID-FiLD (MIT; github.com/pozalabs/MID-FiLD) is fetched as its authors keep it and checked
 against the SHA-256 of the file the model was trained on. URMP cannot be fetched this way:
-README.md says how to get it.
+README.md says how to get it, and urmp.py takes out of it what is used.
 """
 
 import hashlib

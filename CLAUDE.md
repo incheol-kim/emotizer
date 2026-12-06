@@ -50,7 +50,9 @@ is shipped comes from.
 Be plain about these when you report, and do not claim more than was run:
 
 - **Nobody has judged the curves by ear.** The division between M and E, the strengths, the
-  levels, the vibrato rules and the solo emphasis are first choices that listening must settle.
+  levels and the solo emphasis are first choices that listening must settle. The vibrato rules'
+  numbers are fitted to measurements of real players (URMP: solo players, 45 recordings), but
+  nobody has heard what they draw either, and sections were not measured.
   The playback was only measured (louder and brighter where the curves are high, no clipping).
 - **No real sample library was ever measured**: the measuring was checked on a synthetic one.
 - **The personal style was never learned from a person's real set of files.**
@@ -83,6 +85,11 @@ uv run python look.py ../samples/<piece>.mid --from 0 --to 60 --out <png>
 uv run python robustness.py               every file of MID-FiLD through read, render, write, read again
 uv run python train_personal.py --home <user folder>
                                           a personal model from <user folder>/personal/material/ (the page's button runs this)
+uv run python urmp.py                     takes what is used out of URMP's archive (fetched by hand: research/README.md) into data/urmp/extracted/
+uv run python urmp_vibrato.py             string players' vibrato beside the engine's rules (a picture in runs/urmp/)
+uv run python urmp_fit.py                 the vibrato rules' numbers fitted to the players, scored on pieces left out
+uv run python urmp_dynamics.py            the recordings' loudness beside the engine's curves
+uv run --with pytest python -m pytest test_urmp.py -q    the tests of the URMP code (no dataset needed)
 ```
 
 A new general model goes into the program by copying a run's `dynamics.onnx` and `dynamics.json`
@@ -185,7 +192,9 @@ string/
   the model beats the "mean shape" baseline only by a little. More, and more varied, curves
   drawn by people are what would help most.
 - **The engine's numbers**: `render/engine.py` (levels, widths, the arc, vibrato, solo and
-  section), `render/split.py` (strengths, the division of M and E), `notes.py`.
+  section), `render/split.py` (strengths, the division of M and E), `notes.py`. The vibrato's
+  numbers are fitted to URMP by `research/urmp_fit.py`: change the rules there and in the engine
+  together (the script checks that its copy draws what the engine draws) and fit again.
 - **A library**: measure it in the page (the dialog says how); what was measured lies in
   `string/user/libraries/<name>/library.json`. The measuring itself is `measure.py`.
 - **A person's style**: put their files into `string/user/personal/material/`, learn the rules,
