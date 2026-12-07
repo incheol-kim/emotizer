@@ -169,6 +169,50 @@ def test_intensity_names_and_their_order():
     assert list(INTENSITY.values()) == sorted(INTENSITY.values())
 
 
+def test_a_named_strength_stands_at_its_factors_share_of_the_largest():
+    from string_emotizer.project import STRENGTHS
+
+    largest = INTENSITY["extreme"]
+    assert STRENGTHS == {name: round(factor / largest, 2) for name, factor in INTENSITY.items()}
+
+
+def test_a_named_strength_draws_exactly_as_its_name_did():
+    # The names keep what they drew before there were numbers: the same factor, to the last bit,
+    # whether a strength is said by its name or by the number its name stands at.
+    from string_emotizer.project import STRENGTHS
+    from string_emotizer.render.split import factor_of
+
+    for name, factor in INTENSITY.items():
+        assert factor_of(name) == factor and factor_of(STRENGTHS[name]) == factor
+
+
+def test_between_two_names_a_strength_draws_between_them_and_nothing_at_nothing():
+    from string_emotizer.render.split import factor_of
+
+    assert factor_of(0) == 0.0
+    assert INTENSITY["normal"] < factor_of(0.6) < INTENSITY["aggressive"]
+    grid = np.linspace(0, 1, 101)
+    factors = np.array([factor_of(float(value)) for value in grid])
+    assert np.all(np.diff(factors) > 0)  # the further the slider, the stronger, without a step back
+    # ... and, but for the rounding of the five places, in proportion: 1 is extreme, a half is half of it
+    assert np.abs(factors - grid * INTENSITY["extreme"]).max() < 0.012
+
+
+def test_a_strength_of_nothing_is_a_level_line_and_no_vibrato():
+    curve = np.array([0.2, 0.5, 0.8, 0.5])
+    sounding = np.ones(4, dtype=bool)
+    assert np.allclose(apply_intensity(curve, sounding, 0.0, around_mean=True), 0.5)
+    assert np.allclose(apply_intensity(curve, sounding, 0.0, around_mean=False), 0.0)
+
+
+def test_a_render_at_a_number_lies_between_the_renders_at_the_names_around_it():
+    doc = quartet()
+    low, between, high = (spread(render(doc, state_of(doc, {"1": "E"}, strength))["1"]["E"]) for strength in ("normal", 0.63, "aggressive"))
+    assert low < between < high
+    # the name and the number it stands at are the same render
+    assert render(doc, state_of(doc, {"1": "EMV"}, "aggressive")) == render(doc, state_of(doc, {"1": "EMV"}, 0.74))
+
+
 def test_normal_leaves_a_middling_curve_as_it_is():
     curve = np.linspace(0.2, 0.8, 50)
     sounding = np.ones(50, dtype=bool)

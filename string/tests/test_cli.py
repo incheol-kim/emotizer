@@ -2,6 +2,7 @@ import pytest
 
 from helpers import make_midi, messages
 from string_emotizer import __version__
+from string_emotizer.project import INTENSITIES
 from string_emotizer.cli import main
 from string_emotizer.midi_io import parse_midi
 
@@ -568,3 +569,56 @@ def test_the_help_names_attack_and_release(capsys):
         main(["render", "--help"])
     said = capsys.readouterr().out
     assert "--attack" in said and "--release" in said and "slow" in said
+
+
+# --- a strength as a number ----------------------------------------------------------------------------
+
+def test_a_strength_can_be_a_number_and_a_name_is_the_number_it_stands_at(concerto, tmp_path, capsys):
+    words = [str(concerto), "all:EMV"]
+    assert main(["render", *words, "aggressive", "-o", str(tmp_path / "name.mid")]) == 0
+    assert "E and M aggressive, V aggressive" in capsys.readouterr().out.splitlines()[0]
+    assert main(["render", *words, "0.74", "-o", str(tmp_path / "number.mid")]) == 0
+    assert "E and M aggressive, V aggressive" in capsys.readouterr().out.splitlines()[0]  # (said by its name)
+    assert (tmp_path / "number.mid").read_bytes() == (tmp_path / "name.mid").read_bytes()
+    assert main(["render", *words, "0.63", "-o", str(tmp_path / "between.mid")]) == 0
+    assert "E and M 0.63, V 0.63" in capsys.readouterr().out.splitlines()[0]
+    assert (tmp_path / "between.mid").read_bytes() != (tmp_path / "name.mid").read_bytes()
+
+
+def test_the_two_strengths_take_numbers_apart(concerto, tmp_path, capsys):
+    words = [str(concerto), "all:EMV"]
+    assert main(["render", *words, "--em", "0.9", "--v", "0.1", "-o", str(tmp_path / "apart.mid")]) == 0
+    assert "E and M 0.9, V 0.1" in capsys.readouterr().out.splitlines()[0]
+    assert main(["render", *words, "--em", "0.9", "-o", str(tmp_path / "one.mid")]) == 0
+    assert "E and M 0.9, V normal" in capsys.readouterr().out.splitlines()[0]
+    assert main(["render", *words, "--em", "extreme", "--v", ".3", "-o", str(tmp_path / "mixed.mid")]) == 0
+    assert "E and M extreme, V 0.3" in capsys.readouterr().out.splitlines()[0]
+
+
+def test_all_with_a_number_for_the_other_writes_the_five_files(concerto, tmp_path, capsys):
+    import shutil
+    piece = tmp_path / "piece.mid"
+    shutil.copy(concerto, piece)
+    assert main(["render", str(piece), "all:EMV", "--em", "all", "--v", "0.3"]) == 0
+    said = capsys.readouterr().out
+    assert sorted(path.name for path in tmp_path.glob("piece_emo*.mid")) == sorted(f"piece_emo_em-{name}.mid" for name in INTENSITIES)
+    assert said.count("V 0.3") == 5
+
+
+@pytest.mark.parametrize("words", [["1.5"], ["--em", "1.5"], ["--v", "-0.2"], ["--em", "2"], ["--v", "loud"]])
+def test_a_number_that_is_no_strength_is_refused(concerto, capsys, words):
+    assert main(["render", str(concerto), "1:EM", *words]) == 2
+    assert "0 to 1" in capsys.readouterr().err
+
+
+def test_a_number_written_bare_does_not_stand_beside_the_two_options_either(concerto, capsys):
+    assert main(["render", str(concerto), "1:EMV", "0.6", "--v", "0.2"]) == 2
+    assert "together" in capsys.readouterr().err
+    assert main(["render", str(concerto), "1:EMV", "0.6", "aggressive"]) == 2
+    assert "two strengths" in capsys.readouterr().err
+
+
+def test_the_help_says_that_a_strength_can_be_a_number(capsys):
+    with pytest.raises(SystemExit):
+        main(["render", "--help"])
+    assert "number from 0 to 1" in " ".join(capsys.readouterr().out.split())

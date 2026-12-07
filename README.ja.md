@@ -8,7 +8,7 @@ MIDIの演奏に表情を描き込むプログラムの集まりです。
 |---|---|---|
 | `string/` | **[String Emotizer](https://github.com/incheol-kim/emotizer/tree/main/string)。** 弦楽トラックに expression（CC11）・modulation（CC1）・vibrato（CC21）のカーブを、学習したモデルを使って描きます。ブラウザで見て、聴いて、保存でき、コマンド1行でもできます | 最初の版が動いています：画面、再生、保存、コマンド、学習したモデルで描くエンジン。聴いて磨いていく作業が残っています |
 
-**ダウンロード：** git を使わない場合は、[String Emotizer 0.0.2 の zip ファイル](https://github.com/incheol-kim/emotizer/archive/refs/tags/v0.0.2.zip)（約45MB）を取得して展開します。使い方は下のマニュアルに、ほかのバージョンとバージョンごとの変更点は[リリース](https://github.com/incheol-kim/emotizer/releases)にあります。
+**ダウンロード：** git を使わない場合は、[String Emotizer 0.0.3 の zip ファイル](https://github.com/incheol-kim/emotizer/archive/refs/tags/v0.0.3.zip)（約45MB）を取得して展開します。使い方は下のマニュアルに、ほかのバージョンとバージョンごとの変更点は[リリース](https://github.com/incheol-kim/emotizer/releases)にあります。
 
 ## ドキュメント
 

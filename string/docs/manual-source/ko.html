@@ -102,7 +102,7 @@ stop: 멈춤
   <p><strong>아무것도 바꾸지 않았을 때 정해져 있는 값</strong></p>
   <ul>
     <li>현악으로 보이는 트랙은 모두 켜져 있고, 트랙마다 E, M, V를 모두 그립니다.</li>
-    <li>강도는 E·M과 V 모두 <code>normal</code>입니다.</li>
+    <li>강도는 E·M과 V 모두 <code>normal</code>입니다(슬라이더의 0.53).</li>
     <li>어택과 릴리스는 0.5입니다(엔진이 그린 그대로).</li>
     <li>솔로 강조는 0입니다(솔로와 섹션을 똑같이 그립니다).</li>
     <li>라이브러리는 <code>generic</code>입니다(특정 제품에 맞추지 않습니다).</li>
@@ -249,15 +249,30 @@ stop: 멈춤
 
 <!-- ============================================================================================ -->
 <h2 id="strength">강도</h2>
-<p>강도는 둘입니다. 각각 <code>subtle</code>, <code>mild</code>, <code>normal</code>, <code>aggressive</code>, <code>extreme</code> 가운데 하나를 고르고, 처음에는 둘 다 <code>normal</code>입니다.</p>
+<p>강도는 둘이고, 각각 슬라이더로 정합니다. 슬라이더는 0(전혀 움직이지 않음)에서 1(가장 세게)까지입니다. 그 아래에 이름이 붙은 다섯 강도 <code>subtle</code>, <code>mild</code>, <code>normal</code>, <code>aggressive</code>, <code>extreme</code>이 제자리에 놓여 있습니다. 이름을 누르면 그 강도가 되고, 슬라이더를 끌면 그 사이의 값도 고를 수 있습니다. 처음에는 둘 다 <code>normal</code>입니다.</p>
 <figure>
-  <div class="stage"><img data-shot="strength" alt="위쪽 바의 강도 E·M 선택과 V 선택"></div>
+  <div class="stage"><img data-shot="strength" alt="위쪽 바의 강도 E·M 슬라이더와 V 슬라이더. 둘 다 normal에 있고, 슬라이더 아래에 다섯 이름이 놓여 있다"></div>
 </figure>
 <ul>
   <li><strong>강도 E·M.</strong> 세기 곡선이 가운데에서 얼마나 멀리 움직이는지. 세게 할수록 큰 곳은 더 크고 작은 곳은 더 작아집니다.</li>
   <li><strong>V.</strong> 비브라토를 얼마나 깊게 그리는지. E·M의 강도와 따로 정합니다.</li>
 </ul>
 <p>둘을 따로 둔 까닭은, 가상악기에 따라 세기는 알맞은데 비브라토만 과하게 들리는 일이 있기 때문입니다. 그럴 때는 V만 낮춥니다.</p>
+
+<h3>이름과 숫자</h3>
+<div class="scroll"><table class="named">
+  <tr><th>이름</th><th>슬라이더의 값</th></tr>
+  <tr><td><code>subtle</code></td><td>0.21</td></tr>
+  <tr><td><code>mild</code></td><td>0.37</td></tr>
+  <tr><td><code>normal</code></td><td>0.53</td></tr>
+  <tr><td><code>aggressive</code></td><td>0.74</td></tr>
+  <tr><td><code>extreme</code></td><td>1</td></tr>
+</table></div>
+<p>숫자는 그려지는 세기에 비례합니다. 1이 <code>extreme</code>이고, 0.5는 그 절반만큼 움직입니다. 0이면 E·M은 움직임이 없는 평평한 선이 되고, V는 비브라토가 없어집니다. 이름을 눌러 정한 강도는 전에 그 이름으로 그리던 것과 똑같습니다. 두 강도는 다른 파일을 열어도 그대로이고, 다음에 열어도 기억됩니다.</p>
+<figure>
+  <div class="stage"><img data-shot="strength-number" alt="강도 E·M 슬라이더가 normal과 aggressive 사이의 0.63에, V 슬라이더가 0.30에 있다. 아래의 이름은 어느 것도 켜져 있지 않다"></div>
+  <figcaption>이름 사이의 값을 고른 모습입니다. 슬라이더 옆의 숫자가 지금 값입니다.</figcaption>
+</figure>
 
 <h3>E·M의 강도</h3>
 <figure class="frames wide" data-seconds="2.4">
@@ -574,7 +589,7 @@ uv run string-emotizer render 곡.mid all:EMV --em aggressive --v subtle
 uv run string-emotizer render 곡.mid all:EMV --inst 5=vc --solo 2 --section 3,4,5 --emphasis 0.5
 <span class="what">    악기와 솔로/섹션을 직접 정하고, 솔로 강조 0.5로 그립니다</span></code></pre>
 <p>끝나면 무엇으로 그렸는지를 알려 줍니다.</p>
-<pre><code>wrote 곡_emo.mid  (E and M aggressive, V subtle; solo emphasis 0)
+<pre><code>wrote 곡_emo.mid  (E and M aggressive, V subtle; attack 0.5, release 0.5; solo emphasis 0)
   2  violinI, 1st Violin, solo, generic:  E (CC11): 6519 events, M (CC1): 2798 events, V (CC21): 7956 events</code></pre>
 
 <h3>결과를 바꾸는 것들</h3>
@@ -585,8 +600,8 @@ uv run string-emotizer render 곡.mid all:EMV --inst 5=vc --solo 2 --section 3,4
   <tr><td>악기</td><td><code>--inst 1=vn1,3=va</code>. <code>vn1</code> 제1바이올린, <code>vn2</code> 제2바이올린, <code>va</code> 비올라, <code>vc</code> 첼로, <code>cb</code> 콘트라베이스</td><td>이름으로 읽고, 없으면 짐작</td></tr>
   <tr><td>솔로/섹션</td><td><code>--solo 1,2</code>, <code>--section 3,4</code>. <code>--solo all</code>은 그리는 트랙 전부</td><td>이름과 편성으로 짐작</td></tr>
   <tr><td>솔로 강조</td><td><code>--emphasis 0.5</code> (0~1)</td><td>0</td></tr>
-  <tr><td>강도 (E·M·V 함께)</td><td><code>aggressive</code>처럼 그냥 적습니다. <code>all</code>이면 다섯 강도의 파일(<code>곡_emo_subtle.mid</code> …)</td><td><code>normal</code></td></tr>
-  <tr><td>강도 (E·M과 V를 따로)</td><td><code>--em aggressive --v subtle</code>. 한쪽만 적으면 다른 쪽은 <code>normal</code>. <code>--v all</code>은 다섯 개(<code>곡_emo_v-subtle.mid</code> …), <code>--em all</code>도 다섯 개(<code>곡_emo_em-subtle.mid</code> …), <code>--em all --v all</code>은 스물다섯 개(<code>곡_emo_em-subtle_v-mild.mid</code> …)</td><td>둘 다 <code>normal</code></td></tr>
+  <tr><td>강도 (E·M·V 함께)</td><td><code>aggressive</code>처럼 이름을, 또는 <code>0.6</code>처럼 0~1의 숫자(1이 extreme)를 그냥 적습니다. <code>all</code>이면 다섯 강도의 파일(<code>곡_emo_subtle.mid</code> …)</td><td><code>normal</code></td></tr>
+  <tr><td>강도 (E·M과 V를 따로)</td><td><code>--em aggressive --v subtle</code>. 숫자도 됩니다(<code>--em 0.9 --v 0.3</code>). 한쪽만 적으면 다른 쪽은 <code>normal</code>. <code>--v all</code>은 다섯 개(<code>곡_emo_v-subtle.mid</code> …), <code>--em all</code>도 다섯 개(<code>곡_emo_em-subtle.mid</code> …), <code>--em all --v all</code>은 스물다섯 개(<code>곡_emo_em-subtle_v-mild.mid</code> …)</td><td>둘 다 <code>normal</code></td></tr>
   <tr><td>어택, 릴리스</td><td><code>--attack 0.8 --release 0.6</code> (0~1. 0은 빠르게, 1은 느리게. 한쪽만 적어도 됩니다)</td><td>둘 다 0.5</td></tr>
   <tr><td>freeze</td><td><code>--freeze 2:M,3:E</code>. 계산에는 넣되 파일에 있던 값을 지킵니다. <code>--freeze all:M</code>은 그리는 트랙 전부</td><td>없음</td></tr>
   <tr><td>CC 번호</td><td><code>--cc E=11,M=1,V=21</code></td><td>11, 1, 21</td></tr>

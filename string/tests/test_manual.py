@@ -98,7 +98,8 @@ def test_the_languages_say_the_same_things_in_the_same_order(other):
 def test_a_manual_speaks_of_what_the_program_has_now(language, strength):
     source = source_of(language)
     for word in (strength, "--em", "--v", "all:EMV", "--emphasis", "string?", "_emo_002.mid", "incremental",
-                 "--attack", "--release", 'id="attack"', 'data-shot="envelope"', 'data-shot="attack-10"', 'data-shot="release-10"'):
+                 "--attack", "--release", 'id="attack"', 'data-shot="envelope"', 'data-shot="attack-10"', 'data-shot="release-10"',
+                 'data-shot="strength-number"', "<td>0.53</td>", "--em 0.9 --v 0.3"):
         assert word in source, word
 
 
