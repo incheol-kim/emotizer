@@ -8,8 +8,19 @@ the sound, since many instruments still sound with M at nothing.
 
 import numpy as np
 
-# How far a curve is taken from its middle, by the strength of the render.
+from ..project import STRENGTHS, strength
+
+# How far a curve is taken from its middle, by the strength of the render: the five strengths that
+# have names. A strength is a number from 0 to 1 (project.STRENGTHS says where each name stands),
+# and one between two names draws evenly between what they draw, from nothing at 0.
 INTENSITY = {"subtle": 0.4, "mild": 0.7, "normal": 1.0, "aggressive": 1.4, "extreme": 1.9}
+_PLACES = np.array([0.0] + [STRENGTHS[name] for name in INTENSITY])
+_FACTORS = np.array([0.0] + list(INTENSITY.values()))
+
+
+def factor_of(intensity) -> float:
+    """By how much a strength (a name, or a number from 0 to 1) multiplies."""
+    return float(np.interp(strength(intensity), _PLACES, _FACTORS))
 
 # Where E stands when the combined curve is at its large flow: below the top, so that E has room
 # to rise above the flow as well as to fall below it.
@@ -31,14 +42,14 @@ def _soften(curve: np.ndarray, low: bool) -> np.ndarray:
     return out
 
 
-def apply_intensity(curve: np.ndarray, sounding: np.ndarray, intensity: str, *, around_mean: bool) -> np.ndarray:
-    """The curve made stronger or weaker.
+def apply_intensity(curve: np.ndarray, sounding: np.ndarray, intensity, *, around_mean: bool) -> np.ndarray:
+    """The curve made stronger or weaker, by a strength (a name, or a number from 0 to 1).
 
     `around_mean` (the dynamics): what departs from the mean of the sounding stretches is
     multiplied, so a strong render has louder peaks and softer valleys. Otherwise (the vibrato)
     the curve is multiplied as it is, and nothing stays nothing.
     """
-    factor = INTENSITY[intensity]
+    factor = factor_of(intensity)
     if not around_mean:
         return _soften(curve * factor, low=False)
     middle = curve[sounding].mean() if sounding.any() else curve.mean() if len(curve) else 0.0

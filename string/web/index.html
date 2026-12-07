@@ -37,16 +37,22 @@
     <label data-tip="tip.cc.V">V <input id="cc-V" class="cc" type="number" min="0" max="119" value="21"></label>
   </div>
   <div class="group">
-    <!-- the strength of E and M, and apart from it that of the vibrato -->
+    <!-- The strength of E and M, and apart from it that of the vibrato: each a slider from 0 to 1
+         (extreme), with the five strengths that have names under it, where each stands; a press
+         on a name sets it. The names and their places are the server's (/api/status). -->
     <label data-tip="tip.intensity"><span data-i18n="intensity">강도 E·M</span>
-      <select id="intensity">
-        <option>subtle</option><option>mild</option><option selected>normal</option><option>aggressive</option><option>extreme</option>
-      </select>
+      <span class="strength">
+        <input id="intensity" type="range" min="0" max="1" step="0.01" value="0.53">
+        <span class="points" id="intensity-points"></span>
+      </span>
+      <span id="intensity-value" class="strength-value">0.53</span>
     </label>
     <label data-tip="tip.intensity.v">V
-      <select id="intensity-v">
-        <option>subtle</option><option>mild</option><option selected>normal</option><option>aggressive</option><option>extreme</option>
-      </select>
+      <span class="strength">
+        <input id="intensity-v" type="range" min="0" max="1" step="0.01" value="0.53">
+        <span class="points" id="intensity-v-points"></span>
+      </span>
+      <span id="intensity-v-value" class="strength-value">0.53</span>
     </label>
   </div>
   <div class="group">

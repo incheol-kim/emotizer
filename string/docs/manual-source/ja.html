@@ -103,7 +103,7 @@ stop: 停止
   <p><strong>何も変えないときの設定</strong></p>
   <ul>
     <li>弦楽器と判断されたトラックはすべてオンで、トラックごとに E、M、V をすべて描きます。</li>
-    <li>強さは E·M も V も <code>normal</code> です。</li>
+    <li>強さは E·M も V も <code>normal</code> です（スライダーの0.53）。</li>
     <li>アタックとリリースは 0.5 です（エンジンの描いたまま）。</li>
     <li>ソロ強調は 0 です（ソロとセクションを同じように描きます）。</li>
     <li>ライブラリは <code>generic</code> です（特定の製品に合わせません）。</li>
@@ -250,15 +250,30 @@ stop: 停止
 
 <!-- ============================================================================================ -->
 <h2 id="strength">強さ</h2>
-<p>強さは2つあります。それぞれ <code>subtle</code>、<code>mild</code>、<code>normal</code>、<code>aggressive</code>、<code>extreme</code> のいずれかを選び、最初はどちらも <code>normal</code> です。</p>
+<p>強さは2つあり、それぞれスライダーで決めます。スライダーは0（まったく動かない）から1（最も強い）までです。その下に、名前の付いた5つの強さ <code>subtle</code>、<code>mild</code>、<code>normal</code>、<code>aggressive</code>、<code>extreme</code> が、それぞれの位置に並んでいます。名前を押すとその強さになり、スライダーを動かすとその間の値も選べます。最初はどちらも <code>normal</code> です。</p>
 <figure>
-  <div class="stage"><img data-shot="strength" alt="上部のバーの「強さ E·M」の選択と V の選択"></div>
+  <div class="stage"><img data-shot="strength" alt="上部のバーの「強さ E·M」のスライダーと V のスライダー。どちらも normal にあり、スライダーの下に5つの名前が並んでいる"></div>
 </figure>
 <ul>
   <li><strong>強さ E·M。</strong>強弱のカーブが中心からどれだけ遠くまで動くか。強くするほど、大きいところはより大きく、小さいところはより小さくなります。</li>
   <li><strong>V。</strong>ビブラートをどれだけ深く描くか。E·M の強さとは別に決めます。</li>
 </ul>
 <p>2つを分けているのは、音源によって、強弱はちょうどよいのにビブラートだけが強すぎることがあるからです。そのときは V だけを下げます。</p>
+
+<h3>名前と数値</h3>
+<div class="scroll"><table class="named">
+  <tr><th>名前</th><th>スライダーの値</th></tr>
+  <tr><td><code>subtle</code></td><td>0.21</td></tr>
+  <tr><td><code>mild</code></td><td>0.37</td></tr>
+  <tr><td><code>normal</code></td><td>0.53</td></tr>
+  <tr><td><code>aggressive</code></td><td>0.74</td></tr>
+  <tr><td><code>extreme</code></td><td>1</td></tr>
+</table></div>
+<p>数値は、描かれる強さに比例します。1が <code>extreme</code> で、0.5はその半分だけ動きます。0にすると、E·M は動きのない平らな線になり、V はビブラートがなくなります。名前を押して決めた強さは、これまでその名前で描いていたものとまったく同じです。2つの強さは、ほかのファイルを開いてもそのままで、次に開いたときも覚えています。</p>
+<figure>
+  <div class="stage"><img data-shot="strength-number" alt="「強さ E·M」のスライダーが normal と aggressive の間の0.63に、V のスライダーが0.30にある。下の名前はどれも点灯していない"></div>
+  <figcaption>名前の間の値を選んだところです。スライダーの横の数字が現在の値です。</figcaption>
+</figure>
 
 <h3>E·M の強さ</h3>
 <figure class="frames wide" data-seconds="2.4">
@@ -575,7 +590,7 @@ uv run string-emotizer render 曲.mid all:EMV --em aggressive --v subtle
 uv run string-emotizer render 曲.mid all:EMV --inst 5=vc --solo 2 --section 3,4,5 --emphasis 0.5
 <span class="what">    楽器とソロ/セクションを自分で決め、ソロ強調 0.5 で描きます</span></code></pre>
 <p>終わると、何で描いたかを知らせます。</p>
-<pre><code>wrote 曲_emo.mid  (E and M aggressive, V subtle; solo emphasis 0)
+<pre><code>wrote 曲_emo.mid  (E and M aggressive, V subtle; attack 0.5, release 0.5; solo emphasis 0)
   2  violinI, 1st Violin, solo, generic:  E (CC11): 6519 events, M (CC1): 2798 events, V (CC21): 7956 events</code></pre>
 
 <h3>結果を変えるもの</h3>
@@ -586,8 +601,8 @@ uv run string-emotizer render 曲.mid all:EMV --inst 5=vc --solo 2 --section 3,4
   <tr><td>楽器</td><td><code>--inst 1=vn1,3=va</code>。<code>vn1</code> 第1ヴァイオリン、<code>vn2</code> 第2ヴァイオリン、<code>va</code> ヴィオラ、<code>vc</code> チェロ、<code>cb</code> コントラバス</td><td>名前から読み、なければ推定</td></tr>
   <tr><td>ソロ/セクション</td><td><code>--solo 1,2</code>、<code>--section 3,4</code>。<code>--solo all</code> は描くトラックすべて</td><td>名前と編成から推定</td></tr>
   <tr><td>ソロ強調</td><td><code>--emphasis 0.5</code>（0〜1）</td><td>0</td></tr>
-  <tr><td>強さ（E·M·V を一緒に）</td><td><code>aggressive</code> のようにそのまま書きます。<code>all</code> なら5つの強さのファイル（<code>曲_emo_subtle.mid</code> …）</td><td><code>normal</code></td></tr>
-  <tr><td>強さ（E·M と V を別々に）</td><td><code>--em aggressive --v subtle</code>。片方だけ書くと、もう片方は <code>normal</code>。<code>--v all</code> は5個（<code>曲_emo_v-subtle.mid</code> …）、<code>--em all</code> も5個（<code>曲_emo_em-subtle.mid</code> …）、<code>--em all --v all</code> は25個（<code>曲_emo_em-subtle_v-mild.mid</code> …）</td><td>どちらも <code>normal</code></td></tr>
+  <tr><td>強さ（E·M·V を一緒に）</td><td><code>aggressive</code> のように名前を、または <code>0.6</code> のように0〜1の数値（1が extreme）をそのまま書きます。<code>all</code> なら5つの強さのファイル（<code>曲_emo_subtle.mid</code> …）</td><td><code>normal</code></td></tr>
+  <tr><td>強さ（E·M と V を別々に）</td><td><code>--em aggressive --v subtle</code>。数値も使えます（<code>--em 0.9 --v 0.3</code>）。片方だけ書くと、もう片方は <code>normal</code>。<code>--v all</code> は5個（<code>曲_emo_v-subtle.mid</code> …）、<code>--em all</code> も5個（<code>曲_emo_em-subtle.mid</code> …）、<code>--em all --v all</code> は25個（<code>曲_emo_em-subtle_v-mild.mid</code> …）</td><td>どちらも <code>normal</code></td></tr>
   <tr><td>アタック、リリース</td><td><code>--attack 0.8 --release 0.6</code>（0〜1。0は速く、1は遅く。片方だけでも書けます）</td><td>どちらも0.5</td></tr>
   <tr><td>freeze</td><td><code>--freeze 2:M,3:E</code>。計算には入れますが、ファイルにあった値を保ちます。<code>--freeze all:M</code> は描くトラックすべて</td><td>なし</td></tr>
   <tr><td>CC番号</td><td><code>--cc E=11,M=1,V=21</code></td><td>11、1、21</td></tr>

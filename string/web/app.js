@@ -82,6 +82,7 @@ function take(opened) {
   // What is set in the page stays as it is when another file is opened.
   S.project.solo_contrast = Number($('solo-contrast').value);
   for (const name of ENVELOPE) S.project[name] = Number($(name).value);
+  for (const id of Object.keys(STRENGTH)) S.project[STRENGTH[id]] = Number($(id).value);
   S.project.personal = personalChoice();
   S.tempo = tempoMap(S.doc.tempo, S.doc.ppq);
   S.bars = barLines(S.doc.timeSigs, S.doc.ppq, S.doc.length);
@@ -98,8 +99,6 @@ function take(opened) {
   $('save-folder').value = opened.folder || localStorage.getItem('string-emotizer.folder') || S.downloads;
   document.title = `${opened.name} · String Emotizer`;
   refreshNumbers();
-  $('intensity').value = S.project.intensity;
-  $('intensity-v').value = S.project.vibrato_intensity;
   build();
   zoomFit();
   const frozen = Object.values(S.project.tracks).some((track) => ATTRS.some((a) => track.freeze[a]));
@@ -517,8 +516,55 @@ for (const a of ATTRS) {
   });
 }
 
-$('intensity').addEventListener('change', () => { if (S.project) S.project.intensity = $('intensity').value; });
-$('intensity-v').addEventListener('change', () => { if (S.project) S.project.vibrato_intensity = $('intensity-v').value; });
+// A strength: a number from 0 to 1 (extreme). Five of them have names, which stand under the
+// slider where each is; the server says which they are (/api/status), so that they are written
+// in one place. A slider that stands at a name is that strength.
+const STRENGTH = { intensity: 'intensity', 'intensity-v': 'vibrato_intensity' }; // the control, and what it sets in the project
+let strengths = {}; // name -> number
+function strengthSaid(value) {
+  const name = Object.keys(strengths).find((one) => Math.abs(strengths[one] - value) < 1e-9);
+  return name || String(value);
+}
+function showStrength(id) {
+  const value = Number($(id).value);
+  $(`${id}-value`).textContent = value.toFixed(2);
+  for (const point of $(`${id}-points`).children) point.classList.toggle('on', Math.abs(Number(point.dataset.value) - value) < 1e-9);
+  if (S.project) S.project[STRENGTH[id]] = value;
+}
+function setStrength(id, value) {
+  $(id).value = String(value);
+  showStrength(id);
+}
+// (the browser remembers a strength that was set, as it does the other sliders)
+const keepStrength = (id) => localStorage.setItem(`string-emotizer.${id}`, $(id).value);
+function buildStrengths(named) {
+  strengths = named;
+  const names = Object.keys(named);
+  for (const id of Object.keys(STRENGTH)) {
+    $(`${id}-points`).replaceChildren(...names.map((name, place) => {
+      const point = document.createElement('button');
+      point.type = 'button';
+      point.className = place === names.length - 1 ? 'point last' : 'point';
+      point.textContent = name;
+      point.dataset.name = name;
+      point.dataset.value = String(named[name]);
+      point.style.setProperty('--at', String(named[name]));
+      point.addEventListener('click', (event) => {
+        event.preventDefault(); // (it stands inside the control's label: the press is its own)
+        setStrength(id, named[name]);
+        keepStrength(id);
+      });
+      return point;
+    }));
+    showStrength(id);
+  }
+}
+for (const id of Object.keys(STRENGTH)) {
+  $(id).addEventListener('input', () => {
+    showStrength(id);
+    keepStrength(id);
+  });
+}
 
 // How differently a solo player is drawn from a section: 0 (no difference) to 1.
 function showContrast() {
@@ -571,7 +617,7 @@ $('render').addEventListener('click', () => {
     const frozen = Object.values(S.project.tracks)
       .filter((track) => track.on && !track.removed).reduce((n, track) => n + ATTRS.filter((a) => track.freeze[a]).length, 0);
     say(nothing ? t('render.nothing')
-      : t('render.done', { intensity: S.project.intensity, vibrato: S.project.vibrato_intensity, seconds: ((performance.now() - began) / 1000).toFixed(1),
+      : t('render.done', { intensity: strengthSaid(S.project.intensity), vibrato: strengthSaid(S.project.vibrato_intensity), seconds: ((performance.now() - began) / 1000).toFixed(1),
                            envelope: ENVELOPE.some((name) => S.project[name] !== MIDDLE)
                              ? t('render.envelope', { attack: S.project.attack, release: S.project.release }) : '',
                            contrast: S.project.solo_contrast ? t('render.contrast', { value: S.project.solo_contrast }) : '' })
@@ -1103,6 +1149,12 @@ async function begin() {
   try {
     const status = await api.status();
     $('version').textContent = status.version; // (the one the server is, which is the one pyproject.toml says)
+    buildStrengths(status.strengths);
+    for (const id of Object.keys(STRENGTH)) {
+      const before = localStorage.getItem(`string-emotizer.${id}`);
+      const value = before === null ? NaN : Number(before);
+      setStrength(id, value >= 0 && value <= 1 ? value : strengths.normal); // (anything else the browser kept: normal)
+    }
     S.downloads = status.downloads;
     $('save-folder').value = localStorage.getItem('string-emotizer.folder') || status.downloads;
     // What the owner made with the program: the libraries, and the style of one's own (switched

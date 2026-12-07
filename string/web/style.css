@@ -277,6 +277,25 @@ select.library.other { color: var(--accent-text); }
 #volume { width: 76px; accent-color: var(--accent); }
 #sound { padding: 2px 4px; }
 #solo-contrast-value { min-width: 28px; font-variant-numeric: tabular-nums; color: var(--text); }
+/* A strength: a slider, and under it the five names where each stands (a press sets it). The
+   thumb's middle goes from half its width to the slider's width less half of it: so do the names. */
+.strength { position: relative; display: inline-block; width: 250px; height: 31px; --thumb: 16px; }
+.strength input { display: block; width: 100%; height: 16px; margin: 0; accent-color: var(--accent); }
+.strength .points { position: absolute; left: 0; right: 0; top: 16px; height: 15px; }
+.strength .point {
+  position: absolute; top: 0; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at));
+  transform: translateX(-50%); padding: 3px 1px 0; border: 0; background: none; border-radius: 0;
+  font: inherit; font-size: 10px; line-height: 12px; color: var(--dim); cursor: pointer; white-space: nowrap;
+}
+.strength .point::before { /* the mark at its place on the slider */
+  content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 3px; background: var(--line-strong);
+}
+.strength .point.last { transform: translateX(calc(-100% + var(--thumb) / 2)); } /* (the last ends where the slider ends) */
+.strength .point.last::before { left: auto; right: calc(var(--thumb) / 2); }
+.strength .point:hover { color: var(--text); }
+.strength .point.on { color: var(--accent-text); font-weight: 700; }
+.strength .point.on::before { background: var(--accent); }
+.strength-value { min-width: 28px; font-variant-numeric: tabular-nums; color: var(--text); }
 .envelope { width: 72px; accent-color: var(--accent); }
 .envelope-value { min-width: 28px; font-variant-numeric: tabular-nums; color: var(--text); }
 .envelope-value.middle { color: var(--dim); } /* in the middle nothing is changed */

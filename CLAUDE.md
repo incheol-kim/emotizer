@@ -27,7 +27,12 @@ is shipped comes from.
   one formula, not tuned to any sample library.
 - **Two strengths**: one for E and M (how far the dynamics move about their middle), one for V
   (how deep the vibrato is), chosen apart: what suits a sample library's dynamics need not suit
-  its vibrato. Both begin as normal (`ProjectState.intensity`, `vibrato_intensity`).
+  its vibrato. A strength is a number from 0 (not at all) to 1 (extreme), and five of them have
+  names (`project.STRENGTHS`: subtle 0.21, mild 0.37, normal 0.53, aggressive 0.74, extreme 1,
+  each where its factor is that share of the largest). Both begin as normal
+  (`ProjectState.intensity`, `vibrato_intensity`). A name draws exactly what it always drew, a
+  number between two names evenly between them (`render/split.py: factor_of`). The page has two
+  sliders with the names under them; it is told the names and their places by `/api/status`.
 - **Attack and release**: how notes are begun and ended, each 0 (fast) to 1 (slow), 0.5 being
   the curve as the engine draws it (`ProjectState.attack`, `release`; `render/envelope.py`).
   Towards slow a note begins lower and is drawn up over a longer time, and dies away earlier and
@@ -99,7 +104,8 @@ uv run string-emotizer list <file.mid>    the tracks: number, name, guessed inst
                                           whether it is taken for a string instrument
 uv run string-emotizer render <file.mid> 1:EV 2:EM 3:V aggressive
                                           renders those attributes of those tracks into <name>_emo.mid
-                                          (a strength written bare is that of E, M and V together; --em and --v say the two
+                                          (a strength is a name or a number from 0 to 1, extreme being 1: 0.6, --em 0.9 --v 0.3;
+                                          a strength written bare is that of E, M and V together; --em and --v say the two
                                           apart and do not stand beside a bare one; all for any: a file for each strength,
                                           twenty-five with --em all --v all;
                                           all:EMV: every string track; -o, --freeze 2:M,3:E,

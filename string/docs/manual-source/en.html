@@ -103,7 +103,7 @@ stop: Stop
   <p><strong>What is set when you change nothing</strong></p>
   <ul>
     <li>Every track that is taken for a string instrument is on, and E, M and V are drawn for each.</li>
-    <li>Both strengths, of E·M and of V, are <code>normal</code>.</li>
+    <li>Both strengths, of E·M and of V, are <code>normal</code> (0.53 on the slider).</li>
     <li>Attack and release are 0.5 (as the engine draws).</li>
     <li>The solo emphasis is 0 (a solo player and a section are drawn alike).</li>
     <li>The library is <code>generic</code> (not fitted to any product).</li>
@@ -250,15 +250,30 @@ stop: Stop
 
 <!-- ============================================================================================ -->
 <h2 id="strength">Strength</h2>
-<p>There are two strengths. Each is one of <code>subtle</code>, <code>mild</code>, <code>normal</code>, <code>aggressive</code>, <code>extreme</code>, and both begin as <code>normal</code>.</p>
+<p>There are two strengths, each set with a slider. The slider goes from 0 (no movement at all) to 1 (the strongest). Under it stand the five strengths that have names, <code>subtle</code>, <code>mild</code>, <code>normal</code>, <code>aggressive</code>, <code>extreme</code>, each at its place. A press on a name sets that strength; dragging the slider lets you choose a value between them. Both begin as <code>normal</code>.</p>
 <figure>
-  <div class="stage"><img data-shot="strength" alt="In the bar at the top: the choice of Strength E·M and the choice of V"></div>
+  <div class="stage"><img data-shot="strength" alt="In the bar at the top: the Strength E·M slider and the V slider. Both stand at normal, and the five names stand under each slider"></div>
 </figure>
 <ul>
   <li><strong>Strength E·M.</strong> How far the dynamics curve moves from its middle. The stronger, the louder the loud places and the softer the soft ones.</li>
   <li><strong>V.</strong> How deep the vibrato is drawn. It is chosen apart from the strength of E·M.</li>
 </ul>
 <p>The two are apart because, on some instruments, the dynamics are right while the vibrato alone is too much. Then you lower V alone.</p>
+
+<h3>Names and numbers</h3>
+<div class="scroll"><table class="named">
+  <tr><th>Name</th><th>On the slider</th></tr>
+  <tr><td><code>subtle</code></td><td>0.21</td></tr>
+  <tr><td><code>mild</code></td><td>0.37</td></tr>
+  <tr><td><code>normal</code></td><td>0.53</td></tr>
+  <tr><td><code>aggressive</code></td><td>0.74</td></tr>
+  <tr><td><code>extreme</code></td><td>1</td></tr>
+</table></div>
+<p>The number is in proportion to how strongly the curve is drawn. 1 is <code>extreme</code>, and 0.5 moves half as far. At 0, E·M is a level line without movement and V has no vibrato. A strength set by a press on its name is exactly what that name drew before. Both strengths stay as they are when another file is opened, and are remembered the next time.</p>
+<figure>
+  <div class="stage"><img data-shot="strength-number" alt="The Strength E·M slider at 0.63, between normal and aggressive, and the V slider at 0.30. None of the names under them is lit"></div>
+  <figcaption>Values chosen between the names. The number beside a slider is its value.</figcaption>
+</figure>
 
 <h3>The strength of E·M</h3>
 <figure class="frames wide" data-seconds="2.4">
@@ -575,7 +590,7 @@ uv run string-emotizer render song.mid all:EMV --em aggressive --v subtle
 uv run string-emotizer render song.mid all:EMV --inst 5=vc --solo 2 --section 3,4,5 --emphasis 0.5
 <span class="what">    names the instrument and who is solo and section, and draws with a solo emphasis of 0.5</span></code></pre>
 <p>When it is done, it says what it drew with.</p>
-<pre><code>wrote song_emo.mid  (E and M aggressive, V subtle; solo emphasis 0)
+<pre><code>wrote song_emo.mid  (E and M aggressive, V subtle; attack 0.5, release 0.5; solo emphasis 0)
   2  violinI, 1st Violin, solo, generic:  E (CC11): 6519 events, M (CC1): 2798 events, V (CC21): 7956 events</code></pre>
 
 <h3>What changes the result</h3>
@@ -586,8 +601,8 @@ uv run string-emotizer render song.mid all:EMV --inst 5=vc --solo 2 --section 3,
   <tr><td>Instrument</td><td><code>--inst 1=vn1,3=va</code>. <code>vn1</code> 1st violin, <code>vn2</code> 2nd violin, <code>va</code> viola, <code>vc</code> cello, <code>cb</code> contrabass</td><td>Read from the name, else guessed</td></tr>
   <tr><td>Solo / section</td><td><code>--solo 1,2</code>, <code>--section 3,4</code>. <code>--solo all</code> is every track that is rendered</td><td>Guessed from the names and the ensemble</td></tr>
   <tr><td>Solo emphasis</td><td><code>--emphasis 0.5</code> (0 to 1)</td><td>0</td></tr>
-  <tr><td>Strength (E, M and V together)</td><td>Written bare, as <code>aggressive</code>. <code>all</code> makes a file for each of the five strengths (<code>song_emo_subtle.mid</code> …)</td><td><code>normal</code></td></tr>
-  <tr><td>Strength (E·M and V apart)</td><td><code>--em aggressive --v subtle</code>. With one of them given, the other is <code>normal</code>. <code>--v all</code> makes five files (<code>song_emo_v-subtle.mid</code> …), <code>--em all</code> five too (<code>song_emo_em-subtle.mid</code> …), <code>--em all --v all</code> twenty-five (<code>song_emo_em-subtle_v-mild.mid</code> …)</td><td>Both <code>normal</code></td></tr>
+  <tr><td>Strength (E, M and V together)</td><td>Written bare: a name, as <code>aggressive</code>, or a number from 0 to 1, as <code>0.6</code> (1 is extreme). <code>all</code> makes a file for each of the five strengths (<code>song_emo_subtle.mid</code> …)</td><td><code>normal</code></td></tr>
+  <tr><td>Strength (E·M and V apart)</td><td><code>--em aggressive --v subtle</code>. Numbers work too (<code>--em 0.9 --v 0.3</code>). With one of them given, the other is <code>normal</code>. <code>--v all</code> makes five files (<code>song_emo_v-subtle.mid</code> …), <code>--em all</code> five too (<code>song_emo_em-subtle.mid</code> …), <code>--em all --v all</code> twenty-five (<code>song_emo_em-subtle_v-mild.mid</code> …)</td><td>Both <code>normal</code></td></tr>
   <tr><td>Attack, release</td><td><code>--attack 0.8 --release 0.6</code> (0 to 1; 0 is fast, 1 is slow; either may be given alone)</td><td>Both 0.5</td></tr>
   <tr><td>freeze</td><td><code>--freeze 2:M,3:E</code>: takes part in the computation but keeps what the file had. <code>--freeze all:M</code> is every track that is rendered</td><td>None</td></tr>
   <tr><td>Controller numbers</td><td><code>--cc E=11,M=1,V=21</code></td><td>11, 1, 21</td></tr>

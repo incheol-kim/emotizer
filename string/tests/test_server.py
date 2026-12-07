@@ -128,6 +128,9 @@ def test_status_says_the_version_and_the_file_it_was_started_with(served):
     base, folder = served
     status, said = call(base, "/api/status")
     assert status == 200 and said["version"] == __version__
+    # the strengths the page draws under its sliders: the names and where each stands, from the one place they are written
+    assert said["strengths"] == {"subtle": 0.21, "mild": 0.37, "normal": 0.53, "aggressive": 0.74, "extreme": 1.0}
+    assert list(said["strengths"]) == ["subtle", "mild", "normal", "aggressive", "extreme"]
     assert said["opened"] == {"name": "piece.mid", "folder": str(folder)}
 
 

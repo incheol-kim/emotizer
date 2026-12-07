@@ -124,9 +124,11 @@ async function said(button) {
   await settle(0.3);
 }
 const render = () => said('#render');
-const choose = (id, value) => run(`(() => { const s = document.getElementById(${JSON.stringify(id)}); s.value = ${JSON.stringify(value)}; s.dispatchEvent(new Event('change')); })()`);
-const setIntensity = (value) => choose('intensity', value);       // the strength of E and M
-const setVibrato = (value) => choose('intensity-v', value);       // and that of the vibrato
+// A strength: a press on its name under the slider, or the slider itself for a number between the names.
+const press = (id, name) => run(`document.querySelector(${JSON.stringify(`#${id}-points [data-name="${name}"]`)}).click()`);
+const slide = (id, value) => run(`(() => { const s = document.getElementById(${JSON.stringify(id)}); s.value = ${value}; s.dispatchEvent(new Event('input')); })()`);
+const setIntensity = (value) => press('intensity', value);        // the strength of E and M
+const setVibrato = (value) => press('intensity-v', value);        // and that of the vibrato
 const setEmphasis = (value) => run(`(() => { const s = document.getElementById('solo-contrast'); s.value = ${value}; s.dispatchEvent(new Event('input')); s.dispatchEvent(new Event('change')); })()`);
 const setEnvelope = (id, value) => run(`(() => { const s = document.getElementById(${JSON.stringify(id)}); s.value = ${value}; s.dispatchEvent(new Event('input')); })()`);  // 'attack' or 'release'
 const zoomIn = async (times) => { for (let i = 0; i < times; i++) await page.click('#zoom-in'); };
@@ -430,12 +432,18 @@ try {
   await shot('library-track', { clip: await box(`(() => { const r = document.querySelector('#tracks .track.row .left').getBoundingClientRect(); return [0, r.top - 2, r.width + 4, r.height + 4]; })()`) });
 
   // --- a style of one's own, playing, saving: the groups of the bar -----------------------------
-  const group = (id) => `(() => { const r = document.querySelector(${JSON.stringify(id)}).closest('.group').getBoundingClientRect(); return [Math.max(0, r.left - 16), Math.max(0, r.top - 8), Math.min(1200, r.width + 32), r.height + 16]; })()`;
+  // (a group that is as high as its row is taken with less above and below it, so that the rows beside it stay out)
+  const group = (id, above = 8) => `(() => { const r = document.querySelector(${JSON.stringify(id)}).closest('.group').getBoundingClientRect(); return [Math.max(0, r.left - 16), Math.max(0, r.top - ${above}), Math.min(1200, r.width + 32), r.height + ${2 * above}]; })()`;
   await shot('personal', { clip: await box(group('#personal-on')) });
   await shot('playing', { clip: await box(group('#play')) });
   await shot('saving', { clip: await box(group('#save')) });
   await shot('numbers', { clip: await box(group('#cc-E')) });
-  await shot('strength', { clip: await box(group('#intensity')) });
+  await shot('strength', { clip: await box(group('#intensity', 2)) });
+  await slide('intensity', 0.63);
+  await slide('intensity-v', 0.3);
+  await shot('strength-number', { clip: await box(group('#intensity', 2)) });
+  await setIntensity('normal');
+  await setVibrato('normal');
   await shot('envelope', { clip: await box(group('#attack')) });
   await shot('settings', { clip: await box(group('#language')) });
 

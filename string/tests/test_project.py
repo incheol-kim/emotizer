@@ -4,7 +4,7 @@ import pytest
 
 from helpers import make_midi
 from string_emotizer.midi_io import parse_midi
-from string_emotizer.project import (ATTRS, DEFAULT_CC, INTENSITIES, Lane, apply_render, default_state, groups,
+from string_emotizer.project import (ATTRS, DEFAULT_CC, INTENSITIES, STRENGTHS, Lane, apply_render, default_state, groups,
                                      has_own_curve)
 
 
@@ -34,7 +34,7 @@ def test_the_names_the_draft_fixes():
 
 def test_a_plain_file_opens_with_everything_on_and_nothing_frozen():
     state = three_tracks()
-    assert state.cc == DEFAULT_CC and state.intensity == "normal"
+    assert state.cc == DEFAULT_CC and state.intensity == STRENGTHS["normal"]
     assert list(state.tracks) == ["1", "2", "3"]
     for track in state.tracks.values():
         assert track.on and not track.removed
@@ -256,12 +256,12 @@ def test_the_vibrato_has_a_strength_of_its_own_that_begins_as_normal():
 
     doc = parse_midi(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}]))
     state = default_state(doc)
-    assert state.intensity == "normal" and state.vibrato_intensity == "normal"
-    state.intensity, state.vibrato_intensity = "aggressive", "subtle"
+    assert state.intensity == STRENGTHS["normal"] and state.vibrato_intensity == STRENGTHS["normal"]
+    state.intensity, state.vibrato_intensity = STRENGTHS["aggressive"], STRENGTHS["subtle"]
     data = state_to_json(state)
-    assert data["intensity"] == "aggressive" and data["vibrato_intensity"] == "subtle"
+    assert data["intensity"] == 0.74 and data["vibrato_intensity"] == 0.21
     assert state_from_json(data) == state
-    assert retarget(doc, state, {"E": 11, "M": 1, "V": 2}).vibrato_intensity == "subtle"
+    assert retarget(doc, state, {"E": 11, "M": 1, "V": 2}).vibrato_intensity == STRENGTHS["subtle"]
 
 
 def test_a_state_that_says_one_strength_means_it_for_the_vibrato_too():
@@ -270,7 +270,7 @@ def test_a_state_that_says_one_strength_means_it_for_the_vibrato_too():
     data = state_to_json(default_state(parse_midi(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}]))))
     data["intensity"] = "mild"
     del data["vibrato_intensity"]  # as a page from before the two were apart sends it
-    assert state_from_json(data).vibrato_intensity == "mild"
+    assert state_from_json(data).vibrato_intensity == STRENGTHS["mild"]
     data["vibrato_intensity"] = "deep"
     with pytest.raises(ValueError, match="deep"):
         state_from_json(data)
@@ -308,3 +308,39 @@ def test_an_attack_or_a_release_that_is_none_is_refused(name, value):
     data[name] = value
     with pytest.raises(ValueError):
         state_from_json(data)
+
+
+# --- a strength: a number from 0 to 1, five of which have names ---------------------------------------
+
+def test_the_five_strengths_are_names_of_numbers_with_extreme_at_one():
+    from string_emotizer.project import strength, strength_said
+
+    assert STRENGTHS == {"subtle": 0.21, "mild": 0.37, "normal": 0.53, "aggressive": 0.74, "extreme": 1.0}
+    assert tuple(STRENGTHS) == INTENSITIES
+    assert strength("normal") == 0.53 and strength(0.6) == 0.6 and strength(0) == 0.0 and strength(1) == 1.0
+    assert isinstance(strength(1), float)
+    assert strength_said(0.53) == "normal" and strength_said("extreme") == "extreme" and strength_said(1) == "extreme"
+    assert strength_said(0.6) == "0.6" and strength_said(0.25) == "0.25" and strength_said(0) == "0"
+
+
+@pytest.mark.parametrize("value", ["loud", "Normal", 1.01, -0.1, float("nan"), True, None, "0.5", [0.5]])
+def test_what_is_no_strength_is_refused(value):
+    from string_emotizer.project import strength
+
+    with pytest.raises(ValueError):
+        strength(value)
+
+
+def test_a_state_takes_a_strength_as_a_number_or_by_its_name():
+    from string_emotizer.project import state_from_json, state_to_json
+
+    data = state_to_json(default_state(parse_midi(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}]))))
+    assert data["intensity"] == 0.53 and data["vibrato_intensity"] == 0.53
+    data["intensity"], data["vibrato_intensity"] = 0.6, "subtle"  # (a name: as a page from before the slider says it)
+    state = state_from_json(data)
+    assert (state.intensity, state.vibrato_intensity) == (0.6, 0.21)
+    for spoiled in (1.5, "loud", True, float("nan")):
+        with pytest.raises(ValueError):
+            state_from_json({**data, "intensity": spoiled})
+        with pytest.raises(ValueError):
+            state_from_json({**data, "vibrato_intensity": spoiled})

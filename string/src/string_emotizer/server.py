@@ -46,7 +46,7 @@ from .libraries import LibraryError
 from .midi_io import UnsupportedMidi, doc_to_json, parse_midi, write_midi
 from .naming import BadSaveName, default_name, resolve
 from .personal import PersonalError
-from .project import (GENERIC, apply_render, checked_cc, default_state, groups, lanes_to_json, retarget, state_from_json,
+from .project import (GENERIC, STRENGTHS, apply_render, checked_cc, default_state, groups, lanes_to_json, retarget, state_from_json,
                       state_to_json)
 from .render import model, render
 from .userdata import home
@@ -450,6 +450,7 @@ class _Handler(BaseHTTPRequestHandler):
             opened = self.server.opened
             return self._json(200, {
                 "version": __version__,
+                "strengths": STRENGTHS,  # the names under the page's two sliders, and where each stands
                 "opened": {"name": opened.name, "folder": str(opened.resolve().parent)} if opened else None,
                 "path": str(opened.resolve()) if opened else None,
                 "downloads": str(Path.home() / "Downloads") if (Path.home() / "Downloads").is_dir() else str(Path.home()),

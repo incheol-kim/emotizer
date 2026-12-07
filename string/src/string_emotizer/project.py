@@ -13,7 +13,31 @@ from .midi_io import Document, Event
 
 ATTRS = ("E", "M", "V")
 DEFAULT_CC = {"E": 11, "M": 1, "V": 21}
-INTENSITIES = ("subtle", "mild", "normal", "aggressive", "extreme")
+# How strongly a render draws: a number from 0 (not at all: a level line, no vibrato) to 1 (extreme).
+# Five strengths have names. Each stands where its factor (render/split.py: INTENSITY, by how much
+# a curve is taken from its middle) is that share of the largest, in hundredths; so the number is,
+# but for that rounding, in proportion to what is drawn. A name draws exactly what it always drew.
+STRENGTHS = {"subtle": 0.21, "mild": 0.37, "normal": 0.53, "aggressive": 0.74, "extreme": 1.0}
+INTENSITIES = tuple(STRENGTHS)
+
+
+def strength(value, what: str = "a strength") -> float:
+    """A strength as its number: one of the names, or a number from 0 to 1. Anything else is a
+    ValueError that says so."""
+    if isinstance(value, str) and value in STRENGTHS:
+        return STRENGTHS[value]
+    if type(value) in (int, float) and 0 <= value <= 1:  # (a NaN is not between them, and true is no number here)
+        return float(value)
+    raise ValueError(f"{value!r} is not {what} ({', '.join(STRENGTHS)}, or a number from 0 to 1)")
+
+
+def strength_said(value) -> str:
+    """A strength as it is said: by its name when it stands at one, else as its number."""
+    number = strength(value)
+    for name, place in STRENGTHS.items():
+        if abs(number - place) < 1e-9:
+            return name
+    return f"{number:g}"
 GENERIC = "generic"  # the library that is none in particular: controller values are written as they are meant
 PERSONAL = ("off", "rule", "neural")  # whether a render follows the owner's own style, and which kind of it
 
@@ -42,14 +66,14 @@ class TrackState:
 @dataclass
 class ProjectState:
     cc: dict[str, int]  # the controller number of each attribute
-    intensity: str  # how strongly E and M are drawn: one of INTENSITIES
+    intensity: float  # how strongly E and M are drawn: 0..1 (STRENGTHS names five of them)
     tracks: dict[str, TrackState]  # by track id, in the file's order
     lanes: dict[str, dict[str, Lane]]
     solo_contrast: float = 0.0  # 0..1: how differently a solo player is drawn from a section (0: no difference)
     personal: str = "off"  # one of PERSONAL
     # How deep the vibrato is drawn, apart from the strength of E and M: what suits a sample
     # library's dynamics need not suit its vibrato.
-    vibrato_intensity: str = "normal"
+    vibrato_intensity: float = STRENGTHS["normal"]
     # How the notes are begun and ended, each 0 (fast) to 1 (slow); in the middle as the engine draws them.
     attack: float = 0.5
     release: float = 0.5
@@ -84,7 +108,7 @@ def default_state(doc: Document, cc: Mapping[str, int] | None = None) -> Project
             solo=solo[track.id],
         )
         lanes[track.id] = {a: Lane(own[a], "file") for a in ATTRS}
-    return ProjectState(cc=cc, intensity="normal", tracks=tracks, lanes=lanes)
+    return ProjectState(cc=cc, intensity=STRENGTHS["normal"], tracks=tracks, lanes=lanes)
 
 
 def groups(state: ProjectState) -> tuple[list[str], list[str]]:
@@ -164,8 +188,8 @@ def state_to_json(state: ProjectState) -> dict:
     """The state as what JSON can hold (the page keeps it and sends it back with every request)."""
     return {
         "cc": dict(state.cc),
-        "intensity": state.intensity,
-        "vibrato_intensity": state.vibrato_intensity,
+        "intensity": strength(state.intensity),
+        "vibrato_intensity": strength(state.vibrato_intensity),
         "tracks": {id: {"removed": t.removed, "on": t.on, "instrument": t.instrument, "guessed": t.guessed,
                         "use": dict(t.use), "freeze": dict(t.freeze), "solo": t.solo, "library": t.library}
                    for id, t in state.tracks.items()},
@@ -191,12 +215,10 @@ def state_from_json(data) -> ProjectState:
 
     try:
         cc = checked_cc(data["cc"])
-        if data["intensity"] not in INTENSITIES:
-            raise ValueError(f"{data['intensity']!r} is not a strength ({', '.join(INTENSITIES)})")
+        # (a strength is a number; a page from before it was one says a name, which is the number it stands at)
+        intensity = strength(data["intensity"])
         # (a page from before the vibrato had a strength of its own says one strength: it meant it for everything)
-        vibrato_intensity = data.get("vibrato_intensity", data["intensity"])
-        if vibrato_intensity not in INTENSITIES:
-            raise ValueError(f"{vibrato_intensity!r} is not a strength of the vibrato ({', '.join(INTENSITIES)})")
+        vibrato_intensity = strength(data.get("vibrato_intensity", data["intensity"]), "a strength of the vibrato")
         tracks = {}
         for id, t in data["tracks"].items():
             from .instruments import INSTRUMENTS
@@ -243,5 +265,5 @@ def state_from_json(data) -> ProjectState:
                 lanes[id][a] = Lane(events, lane["origin"])
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"not a state: {type(error).__name__} {error}") from error
-    return ProjectState(cc=cc, intensity=data["intensity"], tracks=tracks, lanes=lanes, solo_contrast=float(contrast),
+    return ProjectState(cc=cc, intensity=intensity, tracks=tracks, lanes=lanes, solo_contrast=float(contrast),
                         personal=personal, vibrato_intensity=vibrato_intensity, **envelope)
