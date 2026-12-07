@@ -3,7 +3,7 @@
 # environment from this file and uv.lock on its first run (uv fetches Python itself).
 [project]
 name = "string-emotizer"
-version = "0.1.0"
+version = "0.0.2"
 description = "Draws expression (CC11), modulation (CC1) and vibrato (CC21) curves onto the string tracks of a MIDI file"
 authors = [{ name = "incheol-kim" }]
 license = "MIT"

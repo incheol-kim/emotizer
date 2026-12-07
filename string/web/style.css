@@ -161,6 +161,7 @@ input.bad { border-color: var(--bad); }
 }
 #controls .group.brand, #controls .group.right { float: right; } /* the title; language, help, theme, zoom: at the right end of their row */
 #brand { font-weight: 700; letter-spacing: .01em; color: var(--text); white-space: nowrap; }
+#version { margin-left: 6px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--dim); white-space: nowrap; } /* which version is running */
 #github { display: inline-flex; align-items: center; color: var(--dim); border-radius: 50%; }
 #github:hover, #github:focus-visible { color: var(--text); }
 #github:focus-visible { outline: 1px solid var(--accent-text); outline-offset: 2px; }
@@ -276,6 +277,9 @@ select.library.other { color: var(--accent-text); }
 #volume { width: 76px; accent-color: var(--accent); }
 #sound { padding: 2px 4px; }
 #solo-contrast-value { min-width: 28px; font-variant-numeric: tabular-nums; color: var(--text); }
+.envelope { width: 72px; accent-color: var(--accent); }
+.envelope-value { min-width: 28px; font-variant-numeric: tabular-nums; color: var(--text); }
+.envelope-value.middle { color: var(--dim); } /* in the middle nothing is changed */
 #personal select { padding: 2px 4px; }
 #personal.learning #learn-neural { border-color: var(--accent-text); }
 

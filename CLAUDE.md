@@ -28,6 +28,13 @@ is shipped comes from.
 - **Two strengths**: one for E and M (how far the dynamics move about their middle), one for V
   (how deep the vibrato is), chosen apart: what suits a sample library's dynamics need not suit
   its vibrato. Both begin as normal (`ProjectState.intensity`, `vibrato_intensity`).
+- **Attack and release**: how notes are begun and ended, each 0 (fast) to 1 (slow), 0.5 being
+  the curve as the engine draws it (`ProjectState.attack`, `release`; `render/envelope.py`).
+  Towards slow a note begins lower and is drawn up over a longer time, and dies away earlier and
+  further; towards fast what the curve has of this is taken away. It is not a factor on the
+  curve: every note takes as much as its length and what is around it allow (a long note after a
+  rest all of it, a short note none), and nothing jumps where notes meet. It is done after the
+  strength and before the division; with E and M both in use it goes to E alone.
 - **Use and freeze**, for each of E, M and V of each track. A render writes, for a track that is
   on: frozen: untouched; use on: replaced; use off and not frozen: cleared. A track that is off
   or removed is saved as it was imported.
@@ -53,12 +60,26 @@ is shipped comes from.
   in that SoundFont (CC11, CC2 of its "Expr." presets, CC1). The saved file's controller numbers
   are not changed by it.
 
+## Versions
+
+The version is written in one place, `string/pyproject.toml`. The program reads it from there
+(`string-emotizer --version`, the number beside the page's title), the build of the manual fills
+it in where the words say `{{version}}`, and the READMEs name it in their link to that version's
+zip. A release is the tag `v<version>` of this repository; GitHub hands it out as a zip
+(`https://github.com/incheol-kim/emotizer/archive/refs/tags/v<version>.zip`), which is what the
+documents lead to, and the releases page says what changed in each.
+`uv run python tools/dev/set_version.py 0.0.3` writes a new version into pyproject and the
+READMEs; then `uv lock` (in `string/` and in `string/research/`), `uv sync`, the manual's
+pictures and its build (the pictures show the version), and the tests, which hold the documents
+to the version.
+
 ## What nobody has checked yet
 
 Be plain about these when you report, and do not claim more than was run:
 
 - **Nobody has judged the curves by ear.** The division between M and E, the strengths, the
-  levels and the solo emphasis are first choices that listening must settle. The vibrato rules'
+  levels, the solo emphasis and the numbers of the attack and the release are first choices that
+  listening must settle. The vibrato rules'
   numbers are fitted to measurements of real players (URMP: solo players, 45 recordings), but
   nobody has heard what they draw either, and sections were not measured.
   The playback was only measured (louder and brighter where the curves are high, no clipping).
@@ -83,14 +104,16 @@ uv run string-emotizer render <file.mid> 1:EV 2:EM 3:V aggressive
                                           twenty-five with --em all --v all;
                                           all:EMV: every string track; -o, --freeze 2:M,3:E,
                                           --inst 1=vn1, --cc V=2, --solo 1 --section 2 (or all), --emphasis 0.5 (the page's solo
-                                          emphasis; --contrast is its older name), --library "1=Name", --personal rule|neural).
+                                          emphasis; --contrast is its older name), --attack 0.8 --release 0.6 (the page's two
+                                          sliders: 0 fast, 1 slow, 0.5 as the engine draws), --library "1=Name", --personal rule|neural).
                                           Everything the page sends to a render can be said here: keep it so (string/README.md has the table)
-uv run pytest                             the Python tests (about 550, 70 seconds)
+uv run pytest                             the Python tests (about 670, 80 seconds)
 node --test "web-tests/*.test.js"         the page's pure parts (Node is used for nothing else)
 node tools/dev/page_check.mjs "http://127.0.0.1:5861/?demo=render" --wait=3 --shot=<png> --eval="emotizer.S.doc.tracks.length" --click="#play" --key=Space
                                           the page in a headless Edge or Chrome: a picture, values, what the console complained of
 uv run python tools/dev/build_manual.py   the three manuals from docs/manual-source/ and the pictures (the head of the file says the
                                           whole way: two test servers, tools/dev/manual_shots.mjs --lang=ko|en|ja takes the pictures)
+uv run python tools/dev/set_version.py 0.0.3   a new version: pyproject.toml and the READMEs' link to its zip (see "Versions")
 
 cd research                               the research environment (its own pyproject; PyTorch; uv makes it on first use)
 uv run python fetch_data.py               fetches MID-FiLD (MIT), the data the general model learned from
@@ -98,7 +121,8 @@ uv run python train_dynamics.py --name <run> --epochs 36 --hidden 64 --dropout 0
                                           trains the general model (runs/dynamics/<run>/: scores, pictures, dynamics.onnx, .json, model.pt)
 uv run python look.py ../samples/<piece>.mid --from 0 --to 60 --out <png>
                                           what the engine means for a piece: notes, roles, curves, the arc
-uv run python robustness.py               every file of MID-FiLD through read, render, write, read again
+uv run python robustness.py [--attack 1 --release 1]   every file of MID-FiLD through read, render, write, read again
+                                          (with the two options: attack and release away from the middle)
 uv run python train_personal.py --home <user folder>
                                           a personal model from <user folder>/personal/material/ (the page's button runs this)
 uv run python urmp.py                     takes what is used out of URMP's archive (fetched by hand: research/README.md) into data/urmp/extracted/
@@ -144,6 +168,7 @@ string/
     render/model.py       the ONNX model (the general one, or one in a folder) and where its curve stands
     render/style.py       Style: the numbers a render draws by (the general ones, or a person's own)
     render/split.py       the strength of a render; the combined curve divided between M and E
+    render/envelope.py    the attack and the release: how each note is begun and ended, by what the note is
     render/standin.py     the simple engine that renders when the model file is missing
     server.py         the page's server: 127.0.0.1 only, refuses other sites, keeps nothing between requests
     cli.py            serve, list, render
@@ -155,6 +180,7 @@ string/
   samples/            twelve public string pieces; SOURCES.md says from where
   tests/, web-tests/  pytest; node --test
   tools/dev/page_check.mjs   the page in a headless browser
+  tools/dev/set_version.py   a new version, written where it is named
   docs/               render-research.md, licenses.md
   research/           datasets (data/, not in git), training and looking (runs/, not in git)
   user/               what a user made: measured libraries, a personal style (not in git)
@@ -207,6 +233,7 @@ string/
 - When a number is a choice (a strength, a level, a threshold), put it where it can be found and
   changed (a named constant with a comment that says where it is from), and say that it is one.
 - Ask before pushing, publishing or deleting; never commit a user's own material or recordings.
+  Changes come into `main` by a pull request.
 
 ## Improving it
 
@@ -215,7 +242,8 @@ string/
   the model beats the "mean shape" baseline only by a little. More, and more varied, curves
   drawn by people are what would help most.
 - **The engine's numbers**: `render/engine.py` (levels, widths, the arc, vibrato, solo and
-  section), `render/split.py` (strengths, the division of M and E), `notes.py`. The vibrato's
+  section), `render/split.py` (strengths, the division of M and E), `render/envelope.py` (the
+  attack and the release), `notes.py`. The vibrato's
   numbers are fitted to URMP by `research/urmp_fit.py`: change the rules there and in the engine
   together (the script checks that its copy draws what the engine draws) and fit again.
 - **A library**: measure it in the page (the dialog says how); what was measured lies in

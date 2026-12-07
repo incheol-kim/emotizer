@@ -16,7 +16,7 @@ Fitting the curves to a library's response, and the personal style, have not bee
 
 ## Getting started
 
-**Getting it.** If you do not use git, download the [zip file](https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip) (about 45 MB) and unpack it. Run the program in the `string` folder of what you unpacked, as below (a double click on `run.bat` will do). For a newer version, download and unpack again, and move what you made (the folder `string/user/`) into the new folder. With git it is `git clone https://github.com/incheol-kim/emotizer.git`.
+**Getting it.** If you do not use git, download the [zip file of String Emotizer 0.0.2](https://github.com/incheol-kim/emotizer/archive/refs/tags/v0.0.2.zip) (about 45 MB) and unpack it. Run the program in the `string` folder of what you unpacked, as below (a double click on `run.bat` will do). The other versions, and what changed in each, are under [Releases](https://github.com/incheol-kim/emotizer/releases). The version you are running stands beside the title at the top right of the page; on the command line it is `uv run string-emotizer --version`. For a newer version, download and unpack again, and move what you made (the folder `string/user/`) into the new folder. With git it is `git clone https://github.com/incheol-kim/emotizer.git`.
 
 ```
 run.bat                 the page opens in the browser (port 5858)
@@ -43,7 +43,7 @@ The MIDI tracks are in the upper part, the E/M/V view in the lower.
    - **freeze**: switched on, a render does not change that value. The computation is done as ever.
    - The **All tracks** line above the track rows changes use and freeze of every track that is on at once (press M, for instance, to make every track "E alone").
    - Changing a toggle does not change the curves at once: they change when you press [Render]. An attribute taken out of use is cleared by the next render (what is frozen stays).
-3. **Render.** Choose the strengths and press [Render]. There are two strengths: that of **E·M** (the dynamics curve) and that of **V** (the vibrato), each subtle … extreme. They are apart because on some instruments the vibrato alone can sound too much (then lower V alone). The attributes in use of the tracks that are on are looked at together and computed. After a render, a coloured band at the top of each track row shows the role the track has at each moment (melody, second voice, pad, bass). A long piece (20 minutes and more) takes a few seconds.
+3. **Render.** Choose the strengths and press [Render]. There are two strengths: that of **E·M** (the dynamics curve) and that of **V** (the vibrato), each subtle … extreme. They are apart because on some instruments the vibrato alone can sound too much (then lower V alone). The attributes in use of the tracks that are on are looked at together and computed. After a render, a coloured band at the top of each track row shows the role the track has at each moment (melody, second voice, pad, bass). A long piece (20 minutes and more) takes a few seconds. The **Attack** and **Release** sliders (0 to 1; the middle, 0.5, is as the engine draws) say how notes begin and end. Attack towards 1 (slow): a long note begins lower and comes up to its level slowly (for slow legato); towards 0 (fast): it begins nearer its level from the start. Release towards 1: a note dies away earlier, more gently and further down; towards 0: it holds its level longer and ends less low. How much each note takes depends on its length and on what is around it: a long note after a rest most, a note that follows another less, a short note none. With E and M both in use it goes to E alone.
 4. **The E/M/V view.** [+ Add row] and [−] add and remove rows. For each row, choose the tracks ([All] or numbers) and the attributes (E, M, V) to show. Pressing a number while [All] is on switches [All] off and shows the tracks you had chosen before and the one pressed (the tracks chosen before keep a coloured border). With [All] off, each press of a number switches that track on or off. E is a thick line, M a thin line, V a dotted line, in the colour of the track. What takes no part in the computation (a track that is off, an attribute out of use) is drawn faint. Hold the mouse over a curve to see which track and attribute it is, and its value.
 5. **Listening.** ▶ (Space) plays; press the ruler to move. Switching [with CC] off gives the sound without the curves (also while playing). The [Volume] slider is the volume of the preview (it has nothing to do with the saved file). Only tracks that are on sound. Choose one of two under [Sound]:
    - **Built-in synth**: a sawtooth sound the program makes. E is heard as volume, M as brightness and a little volume, V as the depth of the wavering.
@@ -156,10 +156,10 @@ uv run string-emotizer render song.mid all:EMV --inst 5=vc --solo 2 --section 3,
     names the instrument and who is solo and section, and draws with a solo emphasis of 0.5 at the strength aggressive
 ```
 
-When it is done, it says what it drew with (the strengths, the solo emphasis, and for each track its instrument, solo or section, and library).
+When it is done, it says what it drew with (the strengths, attack and release, the solo emphasis, and for each track its instrument, solo or section, and library).
 
 ```
-wrote song_emo.mid  (E and M aggressive, V aggressive; solo emphasis 0.5)
+wrote song_emo.mid  (E and M aggressive, V aggressive; attack 0.5, release 0.5; solo emphasis 0.5)
   2  violinI, 1st Violin, solo, generic:  E (CC11): 6519 events, M (CC1): 2798 events, V (CC21): 7956 events
   …
 ```
@@ -176,6 +176,7 @@ Everything that can be set on the page can be set in the command.
 | Solo emphasis (0 to 1) | `--emphasis 0.5` | 0: solo and section are drawn alike, and which a track is makes no difference |
 | Strength (E, M and V together) | One of `subtle`, `mild`, `normal`, `aggressive`, `extreme`, written bare. E·M and V both get that strength. `all` makes a file for each of the five strengths (`song_emo_subtle.mid` …) in one go | `normal` |
 | Strength (E·M and V apart) | `--em aggressive --v subtle`. With one of them given, the other is `normal`. `all` works too: `--v all` makes five files (`song_emo_v-subtle.mid` …), `--em all` five too (`song_emo_em-subtle.mid` …), `--em all --v all` twenty-five (`song_emo_em-subtle_v-mild.mid` …). **It cannot stand beside a strength written bare** (`aggressive --v subtle` would say two things of the vibrato and is refused) | Both `normal` |
+| Attack and release (0 to 1) | `--attack 0.8 --release 0.6`. 0 is fast, 1 is slow. Either may be given alone | Both 0.5: as the engine draws |
 | freeze | `--freeze 2:M,3:E`: takes part in the computation but keeps what the file had. `--freeze all:M` is every track that is rendered | None |
 | Controller numbers | `--cc E=11,M=1,V=21` | E 11, M 1, V 21 |
 | Library (track by track) | `--library "Hall Strings"`: every track that is rendered. `--library "1=Hall Strings,3=Other"`: track by track. It must have been added and measured on the page | `generic` |

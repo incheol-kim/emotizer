@@ -56,17 +56,21 @@ def _smooth(curve: np.ndarray, sigma: float) -> np.ndarray:
 
 
 def split(combined: np.ndarray, sounding: np.ndarray, dt: float, e_reference: float = E_REFERENCE,
-          flow_seconds: float = FLOW_SECONDS) -> tuple[np.ndarray, np.ndarray]:
+          flow_seconds: float = FLOW_SECONDS, *, flow_of: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
     """The combined curve as (M, E), such that M times E (over E's reference) is the combined curve.
 
     M is the combined curve smoothed, taken across the rests from one sounding stretch to the
     next, so that a rest does not pull the layer down. E is what remains: the shape of the notes
     and the closing of the sound.
+
+    `flow_of`: the curve whose large flow M is, when it is not `combined` itself: the curve
+    before its notes were begun and ended anew (envelope.py). How a note is begun is detail; it
+    does not move the layer the instrument plays, and E takes all of it.
     """
-    flow = combined
+    flow = combined if flow_of is None else flow_of
     if sounding.any() and not sounding.all():
         places = np.arange(len(combined))
-        flow = np.interp(places, places[sounding], combined[sounding])
+        flow = np.interp(places, places[sounding], flow[sounding])
     m = np.clip(_smooth(flow, flow_seconds / dt), 0, 1)
     e = np.clip(e_reference * combined / np.maximum(m, 0.05), 0, 1)
     return m, e

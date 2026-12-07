@@ -50,6 +50,9 @@ class ProjectState:
     # How deep the vibrato is drawn, apart from the strength of E and M: what suits a sample
     # library's dynamics need not suit its vibrato.
     vibrato_intensity: str = "normal"
+    # How the notes are begun and ended, each 0 (fast) to 1 (slow); in the middle as the engine draws them.
+    attack: float = 0.5
+    release: float = 0.5
 
 
 def has_own_curve(events: Sequence[Event]) -> bool:
@@ -153,7 +156,8 @@ def retarget(doc: Document, state: ProjectState, cc: Mapping[str, int]) -> Proje
                 tracks[id].freeze[a] = has_own_curve(own)
             lanes[id][a] = lane
     return ProjectState(cc=cc, intensity=state.intensity, tracks=tracks, lanes=lanes, solo_contrast=state.solo_contrast,
-                        personal=state.personal, vibrato_intensity=state.vibrato_intensity)
+                        personal=state.personal, vibrato_intensity=state.vibrato_intensity,
+                        attack=state.attack, release=state.release)
 
 
 def state_to_json(state: ProjectState) -> dict:
@@ -168,6 +172,8 @@ def state_to_json(state: ProjectState) -> dict:
         "lanes": lanes_to_json(state.lanes),
         "solo_contrast": state.solo_contrast,
         "personal": state.personal,
+        "attack": state.attack,
+        "release": state.release,
     }
 
 
@@ -208,6 +214,12 @@ def state_from_json(data) -> ProjectState:
         contrast = data.get("solo_contrast", 0.0)
         if type(contrast) not in (int, float) or not 0 <= contrast <= 1:  # (a NaN is not between them either)
             raise ValueError(f"{contrast!r} is not a difference between solo and section (0 to 1)")
+        envelope = {}
+        for name in ("attack", "release"):  # (0.5: as the engine draws the notes, which is all an earlier page knew)
+            envelope[name] = data.get(name, 0.5)
+            if type(envelope[name]) not in (int, float) or not 0 <= envelope[name] <= 1:
+                raise ValueError(f"{envelope[name]!r} is not a value of the {name} (0, fast, to 1, slow)")
+            envelope[name] = float(envelope[name])
         personal = data.get("personal", "off")
         if personal not in PERSONAL:
             raise ValueError(f"{personal!r} is not a kind of personal style ({', '.join(PERSONAL)})")
@@ -232,4 +244,4 @@ def state_from_json(data) -> ProjectState:
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"not a state: {type(error).__name__} {error}") from error
     return ProjectState(cc=cc, intensity=data["intensity"], tracks=tracks, lanes=lanes, solo_contrast=float(contrast),
-                        personal=personal, vibrato_intensity=vibrato_intensity)
+                        personal=personal, vibrato_intensity=vibrato_intensity, **envelope)

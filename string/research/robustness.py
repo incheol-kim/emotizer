@@ -2,7 +2,10 @@
 render everything anew, write, read again. Says what threw, and whether anything but the three
 controllers changed. A check of the program on real files, not a test of the curves.
 
-    uv run python robustness.py [--limit N]
+    uv run python robustness.py [--limit N] [--attack 0..1] [--release 0..1]
+
+--attack and --release are the two settings of how notes are begun and ended (0.5: as the engine
+draws): away from the middle every note of every file goes through render/envelope.py.
 """
 
 import argparse
@@ -19,6 +22,8 @@ from string_emotizer.render import render
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--attack", type=float, default=0.5)
+    parser.add_argument("--release", type=float, default=0.5)
     args = parser.parse_args()
     files = sorted(ROOT.rglob("*.mid"))
     if args.limit:
@@ -29,6 +34,7 @@ def main() -> None:
             data = path.read_bytes()
             doc = parse_midi(data)
             state = default_state(doc)
+            state.attack, state.release = args.attack, args.release
             for track in state.tracks.values():  # whatever the file brings is drawn anew
                 track.on = True
                 track.freeze = {a: False for a in ATTRS}

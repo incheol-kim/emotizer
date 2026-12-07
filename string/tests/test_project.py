@@ -274,3 +274,37 @@ def test_a_state_that_says_one_strength_means_it_for_the_vibrato_too():
     data["vibrato_intensity"] = "deep"
     with pytest.raises(ValueError, match="deep"):
         state_from_json(data)
+
+
+def test_attack_and_release_begin_in_the_middle_and_go_through_json_and_a_change_of_numbers():
+    from string_emotizer.project import retarget, state_from_json, state_to_json
+
+    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}]))
+    state = default_state(doc)
+    assert (state.attack, state.release) == (0.5, 0.5)
+    state.attack, state.release = 0.85, 0.2
+    said = state_to_json(state)
+    assert (said["attack"], said["release"]) == (0.85, 0.2)
+    assert state_from_json(said) == state
+    moved = retarget(doc, state, {"E": 7, "M": 1, "V": 21})
+    assert (moved.attack, moved.release) == (0.85, 0.2)
+
+
+def test_a_state_from_before_attack_and_release_has_both_in_the_middle():
+    from string_emotizer.project import state_from_json, state_to_json
+
+    data = state_to_json(default_state(parse_midi(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}]))))
+    del data["attack"], data["release"]
+    state = state_from_json(data)
+    assert (state.attack, state.release) == (0.5, 0.5)
+
+
+@pytest.mark.parametrize("name", ["attack", "release"])
+@pytest.mark.parametrize("value", [1.5, -0.1, float("nan"), True, "slow", None])
+def test_an_attack_or_a_release_that_is_none_is_refused(name, value):
+    from string_emotizer.project import state_from_json, state_to_json
+
+    data = state_to_json(default_state(parse_midi(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}]))))
+    data[name] = value
+    with pytest.raises(ValueError):
+        state_from_json(data)

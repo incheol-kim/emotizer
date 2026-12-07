@@ -2,8 +2,10 @@
 
 `render` decides who is computed with whom (project.groups), has the engine say what it means
 for each track (a combined dynamics curve and a vibrato depth), and turns that into controller
-events: the combined curve goes whole to the one of E and M that is in use, or is divided between
-them when both are. Whether a lane is then written is not decided here (project.apply_render).
+events: the combined curve is made as strong as is asked, its notes are begun and ended as the
+attack and the release say (envelope.py), and it goes whole to the one of E and M that is in use,
+or is divided between them when both are. Whether a lane is then written is not decided here
+(project.apply_render).
 """
 
 from typing import Mapping
@@ -14,6 +16,7 @@ from ..project import GENERIC, ProjectState, groups
 from .analysis import FAMILY
 from .split import apply_intensity, split
 from .engine import GRID_HZ, intents
+from .envelope import shaped
 from .style import GENERAL, Style
 
 __all__ = ["GRID_HZ", "render"]
@@ -55,9 +58,13 @@ def render(doc: Document, state: ProjectState, report: dict | None = None, *, st
 
         lanes = {}
         if intent.combined is not None:
-            combined = apply_intensity(intent.combined, intent.sounding, state.intensity, around_mean=True)
+            drawn = apply_intensity(intent.combined, intent.sounding, state.intensity, around_mean=True)
+            # After the strength, so that what the two settings do does not depend on it; before
+            # the division, where the large flow stays that of the curve as it was drawn: the
+            # opening and the closing of the sound fall to E alone.
+            combined = shaped(intent.t, drawn, intent.spans, state.attack, state.release)
             if use["E"] and use["M"]:
-                m, e = split(combined, intent.sounding, 1 / GRID_HZ, style.e_reference, style.flow_seconds)
+                m, e = split(combined, intent.sounding, 1 / GRID_HZ, style.e_reference, style.flow_seconds, flow_of=drawn)
                 lanes["E"] = written("E", e)
                 lanes["M"] = written("M", m)
             else:  # one control for everything: the same curve whichever it is

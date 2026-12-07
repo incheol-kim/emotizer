@@ -4,6 +4,7 @@ pictures in it, and the three languages must say the same things in the same ord
 
 import importlib.util
 import re
+import tomllib
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -16,6 +17,13 @@ _spec = importlib.util.spec_from_file_location("build_manual", STRING / "tools" 
 build_manual = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(build_manual)
 LANGUAGES = build_manual.LANGUAGES
+
+# The version is written in one place, pyproject.toml; a release of it is the tag v<version> of
+# the public repository, which GitHub hands out as a zip.
+VERSION = tomllib.loads((STRING / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+ZIP = f"https://github.com/incheol-kim/emotizer/archive/refs/tags/v{VERSION}.zip"
+RELEASES = "https://github.com/incheol-kim/emotizer/releases"
+READMES = ("README.md", "README.en.md", "README.ja.md")
 
 
 def without_pictures(page: str) -> str:
@@ -89,16 +97,17 @@ def test_the_languages_say_the_same_things_in_the_same_order(other):
 @pytest.mark.parametrize("language, strength", [("ko", "강도 E·M"), ("en", "Strength E·M"), ("ja", "強さ E·M")])
 def test_a_manual_speaks_of_what_the_program_has_now(language, strength):
     source = source_of(language)
-    for word in (strength, "--em", "--v", "all:EMV", "--emphasis", "string?", "_emo_002.mid", "incremental"):
+    for word in (strength, "--em", "--v", "all:EMV", "--emphasis", "string?", "_emo_002.mid", "incremental",
+                 "--attack", "--release", 'id="attack"', 'data-shot="envelope"', 'data-shot="attack-10"', 'data-shot="release-10"'):
         assert word in source, word
 
 
 def test_the_page_names_in_a_manual_are_the_pages_own():
     """A control is called in a manual what the page calls it in that language (web/i18n.js)."""
     words = (STRING / "web" / "i18n.js").read_text(encoding="utf-8")
-    for language, names in (("en", ["Open", "Solo emphasis", "Libraries…", "My style", "Learn style (rules)", "Learn style (neural)", "Material folder",
+    for language, names in (("en", ["Open", "Attack", "Release", "Solo emphasis", "Libraries…", "My style", "Learn style (rules)", "Learn style (neural)", "Material folder",
                                     "Built-in synth", "+ Add row", "Make the probe MIDI", "Open the folder", "Second voice"]),
-                            ("ja", ["開く", "ソロ強調", "ライブラリ…", "マイスタイル", "スタイル学習（ルール）", "スタイル学習（ニューラル）", "素材フォルダ",
+                            ("ja", ["開く", "アタック", "リリース", "ソロ強調", "ライブラリ…", "マイスタイル", "スタイル学習（ルール）", "スタイル学習（ニューラル）", "素材フォルダ",
                                     "内蔵シンセ", "+ 行を追加", "測定用MIDIを作成", "フォルダを開く", "副旋律"])):
         source = source_of(language)
         for name in names:
@@ -143,10 +152,51 @@ def test_a_readme_leads_to_the_manual_in_its_language(name, manual):
         assert f"https://incheol-kim.github.io/emotizer/string/docs/{manual}>" in (folder / name).read_text(encoding="utf-8")
 
 
-def test_whoever_does_not_use_git_is_told_where_the_zip_is():
-    zip_file = "https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip"
-    for language in LANGUAGES:
-        assert source_of(language).count(zip_file) == 2, language  # in the quick start, and where starting is described
+def test_whoever_does_not_use_git_is_told_where_the_zip_of_this_version_is():
+    for language, (_, file) in LANGUAGES.items():
+        # in the quick start, and where starting is described; the source leaves the version to the build
+        assert source_of(language).count("archive/refs/tags/v{{version}}.zip") == 2, language
+        built = (DOCS / file).read_text(encoding="utf-8")
+        assert built.count(ZIP) == 2 and "{{version}}" not in built, language
+        assert f'href="{RELEASES}"' in built, language  # the other versions, and what changed in each
     for folder in (STRING, STRING.parent):
-        for name in ("README.md", "README.en.md", "README.ja.md"):
-            assert zip_file in (folder / name).read_text(encoding="utf-8"), f"{folder.name}/{name}"
+        for name in READMES:
+            said = (folder / name).read_text(encoding="utf-8")
+            assert ZIP in said and f"]({RELEASES})" in said, f"{folder.name}/{name}"
+            assert "refs/heads/main.zip" not in said, f"{folder.name}/{name}"  # (the branch as it happens to be is no version)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_manual_says_which_version_it_is_of(language):
+    built = (DOCS / LANGUAGES[language][1]).read_text(encoding="utf-8")
+    assert f"String Emotizer {VERSION}" in built
+    assert "--version" in built  # ... and how to ask the program which one it is
+
+
+def test_the_program_is_the_version_pyproject_says():
+    # (an environment that was not synced after the version was changed still says the old one: uv sync)
+    from string_emotizer import __version__
+    assert __version__ == VERSION
+
+
+def test_a_new_version_is_written_where_it_is_named(tmp_path):
+    """tools/dev/set_version.py: pyproject.toml and the READMEs' link to the zip, and nothing else."""
+    spec = importlib.util.spec_from_file_location("set_version", STRING / "tools" / "dev" / "set_version.py")
+    set_version = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(set_version)
+    for folder in ("", "string"):
+        (tmp_path / folder).mkdir(exist_ok=True)
+        for name in READMES:
+            (tmp_path / folder / name).write_bytes((STRING.parent / folder / name).read_bytes())
+    (tmp_path / "string" / "pyproject.toml").write_bytes((STRING / "pyproject.toml").read_bytes())
+    changed = set_version.write(tmp_path, "9.8.7")
+    assert sorted(changed) == sorted(["string/pyproject.toml", *READMES, *[f"string/{name}" for name in READMES]])
+    assert tomllib.loads((tmp_path / "string" / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"] == "9.8.7"
+    for folder in ("", "string"):
+        for name in READMES:
+            said = (tmp_path / folder / name).read_text(encoding="utf-8")
+            assert "archive/refs/tags/v9.8.7.zip" in said and VERSION not in said, f"{folder}/{name}"
+            before = (STRING.parent / folder / name).read_text(encoding="utf-8")
+            assert said == before.replace(VERSION, "9.8.7")  # nothing else has changed
+    with pytest.raises(SystemExit):
+        set_version.write(tmp_path, "next")

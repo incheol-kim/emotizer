@@ -542,3 +542,29 @@ def test_what_cannot_be_done_with_the_two_strengths(piece, tmp_path, capsys, wor
     assert main(["render", str(piece), "1:EMV", *words]) == 2
     assert said in capsys.readouterr().err
     assert not list(tmp_path.glob("piece_emo*.mid"))
+
+
+def test_attack_and_release_are_the_pages_two_sliders(concerto, tmp_path, capsys):
+    words = [str(concerto), "all:EM"]
+    assert main(["render", *words, "-o", str(tmp_path / "plain.mid")]) == 0
+    assert "attack 0.5, release 0.5" in capsys.readouterr().out.splitlines()[0]
+    assert main(["render", *words, "--attack", "0.5", "--release", "0.5", "-o", str(tmp_path / "middle.mid")]) == 0
+    assert (tmp_path / "middle.mid").read_bytes() == (tmp_path / "plain.mid").read_bytes()
+    capsys.readouterr()
+    assert main(["render", *words, "--attack", "0.9", "--release", "0.2", "-o", str(tmp_path / "slow.mid")]) == 0
+    assert "attack 0.9, release 0.2" in capsys.readouterr().out.splitlines()[0]
+    assert (tmp_path / "slow.mid").read_bytes() != (tmp_path / "plain.mid").read_bytes()
+
+
+@pytest.mark.parametrize("option", ["--attack", "--release"])
+@pytest.mark.parametrize("value", ["1.5", "-0.2", "nan"])
+def test_an_attack_or_a_release_outside_fast_and_slow_is_refused(concerto, capsys, option, value):
+    assert main(["render", str(concerto), "1:EM", f"{option}={value}"]) == 2
+    assert option in capsys.readouterr().err
+
+
+def test_the_help_names_attack_and_release(capsys):
+    with pytest.raises(SystemExit):
+        main(["render", "--help"])
+    said = capsys.readouterr().out
+    assert "--attack" in said and "--release" in said and "slow" in said

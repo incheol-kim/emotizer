@@ -17,7 +17,8 @@ docs/manual-source/ holds shell.html (what all languages share: the frame, the l
 and the words in ko.html, en.html and ja.html, each beginning with a comment that names the
 title and the few words the script says. An <img data-shot="name"> becomes the picture
 <shots>/<language>/name.webp, inside the file, so that a manual is one file that can be passed on
-or put on a web server as it is. The manuals are made, not written: change the source.
+or put on a web server as it is. {{version}} in the words becomes the version pyproject.toml
+says. The manuals are made, not written: change the source.
 """
 
 import argparse
@@ -26,6 +27,7 @@ import html
 import json
 import re
 import sys
+import tomllib
 from pathlib import Path
 
 import mido
@@ -33,6 +35,9 @@ import mido
 STRING = Path(__file__).resolve().parents[2]
 SOURCE = STRING / "docs" / "manual-source"
 SHOTS = STRING.parent / "temp" / "manual-shots"
+# The version the manual is of: the words say {{version}} where it is named (what it describes, the
+# zip of that release), so that a manual never leads to another version than its own.
+VERSION = tomllib.loads((STRING / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 PPQ = 480
 
 # The languages: what each calls itself, and the file its manual is.
@@ -106,7 +111,8 @@ def assembled(language: str) -> str:
     for name, value in (("lang", language), ("title", html.escape(said["title"])), ("description", html.escape(said["description"], quote=True)),
                         ("contents", html.escape(said["contents"], quote=True)),
                         ("languages", f'  <div class="languages">{switch}</div>'), ("nav", nav), ("main", main),
-                        ("words", json.dumps({name: said[name] for name in ("back", "next", "auto", "stop")}, ensure_ascii=False))):
+                        ("words", json.dumps({name: said[name] for name in ("back", "next", "auto", "stop")}, ensure_ascii=False)),
+                        ("version", VERSION)):
         made = made.replace("{{" + name + "}}", value)
     return made
 
