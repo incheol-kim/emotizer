@@ -102,6 +102,13 @@ def build_parser() -> argparse.ArgumentParser:
     rendering.add_argument("--emphasis", "--contrast", dest="emphasis", type=float, default=0.0, metavar="0..1",
                            help="the page's solo emphasis: how differently a solo player is drawn from a section "
                                 "(0, the usual: no difference; --contrast is its older name)")
+    rendering.add_argument("--attack", type=float, default=0.5, metavar="0..1",
+                           help="how the notes are begun, from 0 (fast: louder from the start) to 1 (slow: from lower, "
+                                "drawn up over a longer time); 0.5, the usual: as the engine draws them. Long notes take "
+                                "it, short ones do not")
+    rendering.add_argument("--release", type=float, default=0.5, metavar="0..1",
+                           help="how the notes are ended, from 0 (fast: held longer, ending less low) to 1 (slow: dying "
+                                "away earlier and further); 0.5, the usual: as the engine draws them")
     rendering.add_argument("--library", default="", metavar="NAME | N=NAME,...",
                            help="the measured library the curves are written for: one for every track, or track by track "
                                 "(libraries are added and measured in the page)")
@@ -285,6 +292,13 @@ def _render(args) -> int:
         state.tracks[known(int(number))].instrument = instrument
         state.tracks[known(int(number))].guessed = False
 
+    # How the notes are begun and ended.
+    for option in ("attack", "release"):
+        value = getattr(args, option)
+        if not 0 <= value <= 1:  # (a NaN is not between them either)
+            raise _Refused(f"--{option} {value:g}: between 0 (fast) and 1 (slow); 0.5 is as the engine draws the notes")
+        setattr(state, option, value)
+
     # One player or a section, and how different the two are to be.
     if not 0 <= args.emphasis <= 1:
         raise _Refused(f"--emphasis {args.emphasis:g}: the solo emphasis is between 0 and 1")
@@ -395,7 +409,8 @@ def _render(args) -> int:
             target.write_bytes(written)
         except OSError as error:
             raise _Refused(f"{target}: cannot be written ({error.strerror or error}); is it open in another program?") from error
-        print(f"wrote {target}  (E and M {one}, V {other}; solo emphasis {state.solo_contrast:g}"
+        print(f"wrote {target}  (E and M {one}, V {other}; attack {state.attack:g}, release {state.release:g}; "
+              f"solo emphasis {state.solo_contrast:g}"
               + (f"; personal style: {args.personal}" if args.personal else "") + ")")
         if place > 0:
             continue  # the tracks are said once

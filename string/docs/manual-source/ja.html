@@ -23,6 +23,7 @@ stop: 停止
     <li><a href="#tracks">トラック</a></li>
     <li><a href="#render">Render</a></li>
     <li><a href="#strength">強さ</a></li>
+    <li><a href="#attack">アタックとリリース</a></li>
     <li><a href="#solo">ソロとセクション</a></li>
     <li><a href="#lanes">E/M/V ビュー</a></li>
     <li><a href="#listen">聴く</a></li>
@@ -62,7 +63,7 @@ stop: 停止
   </div>
 </div>
 
-<p>このマニュアルは2026年12月時点のプログラムをもとに書いています。画像はダークの画面を日本語で撮りました。画面は韓国語と英語でも表示でき、ライトの画面にも切り替えられます。</p>
+<p>このマニュアルは String Emotizer {{version}}（2026年12月）をもとに書いています。画像はダークの画面を日本語で撮りました。画面は韓国語と英語でも表示でき、ライトの画面にも切り替えられます。</p>
 <div class="note">
   <p>まだ制作中のプログラムです。カーブは音を聴きながら磨いていく作業が残っており、<a href="#libraries">ライブラリの測定</a>と<a href="#personal">マイスタイル</a>は、実際の製品や実際の作業ファイルではまだ試していません。</p>
 </div>
@@ -73,7 +74,7 @@ stop: 停止
 
 <h3>準備</h3>
 <ol>
-  <li>プログラムを入手します。<a href="https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip">zip ファイル</a>（約45MB）をダウンロードして展開します。git を使う場合は、リポジトリを clone してもかまいません。</li>
+  <li>プログラムを入手します。<a href="https://github.com/incheol-kim/emotizer/archive/refs/tags/v{{version}}.zip">String Emotizer {{version}} の zip ファイル</a>（約45MB）をダウンロードして展開します。git を使う場合は、リポジトリを clone してもかまいません。</li>
   <li><a href="https://docs.astral.sh/uv/">uv</a> をインストールします。ほかに必要なものはありません。Python などは、最初の実行時に uv が取得します。</li>
   <li>展開したフォルダの中の <code>string</code> フォルダで <code>run.bat</code> を実行します（ダブルクリックでもかまいません。macOS と Linux では <code>./run.sh</code>）。ブラウザに画面が開きます。</li>
 </ol>
@@ -103,6 +104,7 @@ stop: 停止
   <ul>
     <li>弦楽器と判断されたトラックはすべてオンで、トラックごとに E、M、V をすべて描きます。</li>
     <li>強さは E·M も V も <code>normal</code> です。</li>
+    <li>アタックとリリースは 0.5 です（エンジンの描いたまま）。</li>
     <li>ソロ強調は 0 です（ソロとセクションを同じように描きます）。</li>
     <li>ライブラリは <code>generic</code> です（特定の製品に合わせません）。</li>
   </ul>
@@ -124,19 +126,21 @@ stop: 停止
 
 <h3>上部のバー</h3>
 <figure class="wide">
-  <div class="stage"><img data-shot="bar" alt="上部のバー。9つのまとまりに番号が付いている"></div>
+  <div class="stage"><img data-shot="bar" alt="上部のバー。11のまとまりに番号が付いている"></div>
   <figcaption>番号を入れるために行の間を広げて撮った画像です。実際はもっと詰まっています。</figcaption>
 </figure>
 <ol class="marks">
   <li><strong>ファイル。</strong><span class="key">開く</span>と、開いているファイルの名前。</li>
   <li><strong>トラック管理、CC番号。</strong>作業から外すトラックを選び（<a href="#tracks">トラック</a>）、E、M、V を何番のCCに書くかを決めます（<a href="#cc">CC番号</a>）。</li>
-  <li><strong>強さ、ソロ強調、Render。</strong>E·M の強さと V の強さ（<a href="#strength">強さ</a>）、ソロ強調のスライダー（<a href="#solo">ソロとセクション</a>）、そしてカーブを描く <span class="key">Render</span>。</li>
+  <li><strong>強さ。</strong>E·M の強さと V の強さ（<a href="#strength">強さ</a>）。</li>
+  <li><strong>アタック、リリース。</strong>音の始まり方と終わり方（<a href="#attack">アタックとリリース</a>）。</li>
+  <li><strong>ソロ強調、Render。</strong>ソロ強調のスライダー（<a href="#solo">ソロとセクション</a>）、そしてカーブを描く <span class="key">Render</span>。</li>
   <li><strong>ライブラリ。</strong>音源製品を追加して測定します（<a href="#libraries">ライブラリの測定</a>）。</li>
   <li><strong>マイスタイル。</strong>自分の作業ファイルから学んだスタイルで描きます（<a href="#personal">マイスタイル</a>）。</li>
   <li><strong>再生。</strong>再生と先頭へ戻る、現在位置、with CC、音量、音色（<a href="#listen">聴く</a>）。</li>
   <li><strong>保存。</strong>ファイル名、フォルダ、incremental、<span class="key">Save</span>（<a href="#save">保存</a>）。</li>
   <li><strong>言語、ヒント、表示、拡大。</strong>（<a href="#settings">言語、ヒント、表示</a>）</li>
-  <li><strong>タイトルと GitHub。</strong>アイコンを押すと、このプログラムのリポジトリが新しいタブで開きます。</li>
+  <li><strong>タイトル、バージョン、GitHub。</strong>タイトルの横の数字が、いま使っているバージョンです。アイコンを押すと、このプログラムのリポジトリが新しいタブで開きます。</li>
 </ol>
 
 <!-- ============================================================================================ -->
@@ -248,7 +252,7 @@ stop: 停止
 <h2 id="strength">強さ</h2>
 <p>強さは2つあります。それぞれ <code>subtle</code>、<code>mild</code>、<code>normal</code>、<code>aggressive</code>、<code>extreme</code> のいずれかを選び、最初はどちらも <code>normal</code> です。</p>
 <figure>
-  <div class="stage"><img data-shot="strength" alt="上部のバーの「強さ E·M」の選択、V の選択、ソロ強調のスライダー、Render ボタン"></div>
+  <div class="stage"><img data-shot="strength" alt="上部のバーの「強さ E·M」の選択と V の選択"></div>
 </figure>
 <ul>
   <li><strong>強さ E·M。</strong>強弱のカーブが中心からどれだけ遠くまで動くか。強くするほど、大きいところはより大きく、小さいところはより小さくなります。</li>
@@ -290,6 +294,57 @@ stop: 停止
   <figcaption>V の強さだけを変えました。いちばん下の V のカーブだけが変わり、E と M はそのままです。</figcaption>
 </figure>
 <p>ちょうどよい強さは製品によって違います。いくつかの強さで保存して、DAWで聴いてみるのがいちばん早い方法です。<a href="#command">コマンドで使う</a>と、5つの強さ、または25通りの組み合わせを一度に作れます。</p>
+
+<!-- ============================================================================================ -->
+<h2 id="attack">アタックとリリース</h2>
+<p>音の始まり方と終わり方を決める2つのスライダーです。シンセサイザーのアタック、リリースに近い考え方です。どちらも0（速く）から1（遅く）までで、中央の <strong>0.5</strong> がエンジンの描いたままです。</p>
+<figure>
+  <div class="stage"><img data-shot="envelope" alt="上部のバーのアタックのスライダーとリリースのスライダー。どちらも0.5にある"></div>
+</figure>
+<ul>
+  <li><strong>アタックを1のほうへ（遅く）。</strong>音がより低いところから始まり、より長い時間をかけて本来の大きさに達します。深いところからゆっくり引き上げる感じで、ゆっくりしたレガートに向きます。</li>
+  <li><strong>アタックを0のほうへ（速く）。</strong>音が最初から本来の大きさに近いところで始まります。速い曲で、音の出だしから力を感じさせたいときに向きます。</li>
+  <li><strong>リリースを1のほうへ（遅く）。</strong>音がより早くからなだらかに、より低いところまで小さくなります。アタックほど深くは下がりません。</li>
+  <li><strong>リリースを0のほうへ（速く）。</strong>大きさをより長く保ち、終わりで短く、あまり低くならずに下がります。</li>
+</ul>
+<figure class="frames wide" data-seconds="2.8">
+  <div class="stage">
+    <img data-shot="attack-0" alt="アタック0。音ごとに E のカーブが最初から高く始まる">
+    <img data-shot="attack-5" alt="アタック0.5。エンジンの描いたままの E のカーブ">
+    <img data-shot="attack-10" alt="アタック1。長い音ごとに E のカーブが低いところから始まり、ゆっくり上がってくる">
+  </div>
+  <ol class="said plain">
+    <li>アタック <strong>0</strong></li>
+    <li>アタック <strong>0.5</strong></li>
+    <li>アタック <strong>1</strong></li>
+  </ol>
+  <figcaption>ゆっくりした曲の1つのトラックを、アタックだけ変えて描きました。E（上）が音の出だしごとに変わり、M（下）はそのままです。</figcaption>
+</figure>
+<figure class="frames wide" data-seconds="2.8">
+  <div class="stage">
+    <img data-shot="release-0" alt="リリース0。フレーズの終わりで E のカーブが長く保たれ、短く下がる">
+    <img data-shot="release-5" alt="リリース0.5。エンジンの描いたままの E のカーブ">
+    <img data-shot="release-10" alt="リリース1。フレーズの終わりで E のカーブが早くから、より低く下がる">
+  </div>
+  <ol class="said plain">
+    <li>リリース <strong>0</strong></li>
+    <li>リリース <strong>0.5</strong></li>
+    <li>リリース <strong>1</strong></li>
+  </ol>
+  <figcaption>同じトラックを、リリースだけ変えて描きました。休符の前でいちばん大きく変わります。</figcaption>
+</figure>
+<h3>音ごとにかかり方が違います</h3>
+<p>スライダーを端まで上げても、すべての音に同じようにかかるわけではありません。短い音まで低く始めると、音がうねって聞こえ、音が本来の大きさに届かずに全体が小さくなるからです。音ごとにどのくらいかかるかは、その音の長さと前後の流れで決まります。</p>
+<ul>
+  <li><strong>長さ。</strong>長い音（約1.2秒から）はすべて受け、短い音（0.35秒未満）はそのままです。その間は長さに応じて受けます。どれだけ深く始まっても、音の半ばあたりでは本来の大きさに戻っています。</li>
+  <li><strong>休符のあとか、続いているか。</strong>休符のあとで新しく始まる音がいちばん深く、前の音にすぐ続く音はそれより浅くなります（弓を返す程度）。音が続くところでは、前の音が次の音の始まる高さまで下がってつながるので、値が急に跳ぶことはありません。</li>
+  <li><strong>速い音の終わりに着いた長い音</strong>は、あまり受けません。駆け上がって着く音は、ふくらませて始めません。</li>
+  <li><strong>大きいところ</strong>では浅く、弱いところでは深くかかります。</li>
+  <li><strong>リリース</strong>は、休符の前の長い音（フレーズの終わり）にいちばん強くかかります。すぐ次の音が続く音には弱く、それも長い音にだけかかります。</li>
+  <li><strong>0のほう（速く）</strong>は、カーブにすでにあるものを取り除きます。ふくらんで始まる音を最初から高く、小さくなって終わる音をより長く保たせます。その音が自分で達する高さより上げることはありません。</li>
+</ul>
+<p>E と M を両方使うトラックでは、E にだけ入ります。M（大きな流れ、音色）はそのままなので、音が達する大きさと音色は変わりません。E か M の片方だけを使うトラックでは、その片方に入ります。ビブラート（V）は変わりません。</p>
+<p>強さとは別に動く値で、次に開いたときも覚えています。スライダーをダブルクリックすると0.5に戻ります。合う値は曲と音源によって違うので、聴きながら選びます。</p>
 
 <!-- ============================================================================================ -->
 <h2 id="solo">ソロとセクション</h2>
@@ -533,6 +588,7 @@ uv run string-emotizer render 曲.mid all:EMV --inst 5=vc --solo 2 --section 3,4
   <tr><td>ソロ強調</td><td><code>--emphasis 0.5</code>（0〜1）</td><td>0</td></tr>
   <tr><td>強さ（E·M·V を一緒に）</td><td><code>aggressive</code> のようにそのまま書きます。<code>all</code> なら5つの強さのファイル（<code>曲_emo_subtle.mid</code> …）</td><td><code>normal</code></td></tr>
   <tr><td>強さ（E·M と V を別々に）</td><td><code>--em aggressive --v subtle</code>。片方だけ書くと、もう片方は <code>normal</code>。<code>--v all</code> は5個（<code>曲_emo_v-subtle.mid</code> …）、<code>--em all</code> も5個（<code>曲_emo_em-subtle.mid</code> …）、<code>--em all --v all</code> は25個（<code>曲_emo_em-subtle_v-mild.mid</code> …）</td><td>どちらも <code>normal</code></td></tr>
+  <tr><td>アタック、リリース</td><td><code>--attack 0.8 --release 0.6</code>（0〜1。0は速く、1は遅く。片方だけでも書けます）</td><td>どちらも0.5</td></tr>
   <tr><td>freeze</td><td><code>--freeze 2:M,3:E</code>。計算には入れますが、ファイルにあった値を保ちます。<code>--freeze all:M</code> は描くトラックすべて</td><td>なし</td></tr>
   <tr><td>CC番号</td><td><code>--cc E=11,M=1,V=21</code></td><td>11、1、21</td></tr>
   <tr><td>ライブラリ</td><td><code>--library "Hall Strings"</code>（描くトラックすべて）または <code>--library "1=Hall Strings,3=Other"</code>（トラックごと）。画面で測定しておいたもの</td><td><code>generic</code></td></tr>
@@ -557,7 +613,8 @@ kill.bat list           <span class="what">どのサーバーが動いている�
 kill.bat 5860           <span class="what">そのポートのサーバーだけを終了します</span></code></pre>
 <p>macOS と Linux では、同じ名前の <code>./run.sh</code> と <code>./kill.sh</code> を同じように使います。</p>
 <ul>
-  <li><strong>プログラムは zip ファイル1つで入手できます。</strong><a href="https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip">ここからダウンロード</a>して展開します。新しい版に替えるときは、もう一度ダウンロードして展開し、前に作ったもの（<code>string/user/</code> フォルダ）を新しいフォルダに移します。</li>
+  <li><strong>プログラムは zip ファイル1つで入手できます。</strong><a href="https://github.com/incheol-kim/emotizer/archive/refs/tags/v{{version}}.zip">String Emotizer {{version}} をここからダウンロード</a>して展開します。新しいバージョンに替えるときは、もう一度ダウンロードして展開し、前に作ったもの（<code>string/user/</code> フォルダ）を新しいフォルダに移します。</li>
+  <li><strong>バージョン。</strong>いま使っているバージョンは、画面右上のタイトルの横に表示されています。コマンドでは <code>uv run string-emotizer --version</code> です。ほかのバージョンとバージョンごとの変更点は<a href="https://github.com/incheol-kim/emotizer/releases">リリース</a>にあります。</li>
   <li><strong>必要なのは uv だけです。</strong>最初の実行時だけ、uv が Python とパッケージを取得します。uv がなければ、<code>run.bat</code> がインストールの方法を知らせます。</li>
   <li><strong>MIDIファイルは、このコンピューターの外に出ません。</strong>プログラムはこのコンピューターの中だけで通じるアドレス（127.0.0.1）で動き、描画と保存にインターネットを使いません。</li>
   <li><strong>終了するとき</strong>は、実行したウィンドウで <kbd>Ctrl</kbd>+<kbd>C</kbd> を押すか、ウィンドウが見つからなければ <code>kill.bat</code> を実行します。<code>kill.bat</code> は String Emotizer だけを終了します。</li>
@@ -571,12 +628,14 @@ kill.bat 5860           <span class="what">そのポートのサーバーだけ�
 <ul>
   <li><strong>強弱（E と M）。</strong>作曲家が手で描いた弦楽のCCカーブ2,228本で学習した小さなニューラルネットワークが、声部ごとにカーブの形を描きます。合奏の分析が声部の役割と曲全体の起伏を決め、カーブの立つ高さと動く幅を与えます。</li>
   <li><strong>ビブラート（V）。</strong>ルールで描きます。ルールの数値は、実際の弦楽演奏（1人ずつ別に録音した45本の録音）で測った値に合わせました。ごく短い音にはなく、音が始まってすぐに出てゆっくり深くなり、音の終わりで収まります。高い音域ほど広く、コントラバスは浅く、いちばん低い弦の開放弦の音にはありません。</li>
+  <li><strong>音の始まりと終わり。</strong>アタックやリリースを0.5から動かすと、描かれた強弱のカーブの上で、音ごとに出だしと終わりを描き直します。どのくらいかかるかは、音の長さと前後の流れで決めます（<a href="#attack">アタックとリリース</a>）。</li>
   <li><strong>同じ入力なら同じ結果。</strong>描画に乱数は使いません。</li>
 </ul>
 <p>根拠と出典、測った値はリポジトリの <code>string/docs/render-research.md</code>（韓国語）に、含まれているもののライセンスは <code>string/docs/licenses.md</code> にあります。</p>
 <h3>まだ確かめていないこと</h3>
 <ul>
   <li>カーブを耳で聴いて磨く作業が残っています。E と M の分け方、強さ、役割ごとの高さは最初の値です。</li>
+  <li>アタックとリリースが音ごとにどのくらいかかるかを決める値も、最初の値です。音源で聴きながら磨く必要があります。</li>
   <li>ビブラートの数値は、ソロの演奏で測ったものです。セクション用の製品に同じ数値が合うかは、聴いてみる必要があります。</li>
   <li>ライブラリの測定とマイスタイルは、実際の製品や実際の作業ファイルではまだ試していません。</li>
   <li>画面は Edge と Chrome でだけ確かめました。</li>
@@ -590,6 +649,7 @@ kill.bat 5860           <span class="what">そのポートのサーバーだけ�
   <tr><td>「計算するものがありません」と出る</td><td>オンのトラックに、use がオンの属性が1つもありません。トラックの on と use を確かめます。</td></tr>
   <tr><td>トラックがオフの状態で開く</td><td>名前がほかの楽器か、ドラムチャンネルのトラックです。弦楽器で合っているなら、on をオンにして楽器を選びます。</td></tr>
   <tr><td>楽器やソロ/セクションが違っている</td><td>トラックの行で変えます。推定した楽器は斜体で表示されます。</td></tr>
+  <tr><td>ゆっくりした曲で音の出だしが強く聞こえる</td><td>アタックを0.5より上げて Render し直します。音の終わりが切れたように聞こえるときは、リリースを上げます（<a href="#attack">アタックとリリース</a>）。</td></tr>
   <tr><td>DAWでビブラートが強すぎる</td><td>V の強さを下げて Render し直します。それでもおかしければ、その製品が V のCC番号を別の用途で受け取っていないか、<a href="#cc">CC番号</a>を確かめます。</td></tr>
   <tr><td>DAWで何も変わらない</td><td>その製品が受け取るCC番号が 11、1、21 ではないのかもしれません。番号を変えて保存し直します。</td></tr>
   <tr><td>音が出ない</td><td>トラックがオンか、音量のスライダーが下がっていないか、ブラウザのタブがミュートになっていないかを見ます。MuseScore の音色は、最初に準備の時間があります。</td></tr>

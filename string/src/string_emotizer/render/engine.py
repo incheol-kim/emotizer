@@ -254,5 +254,5 @@ def intents(doc: Document, state: ProjectState, dynamics: list[str], vibrato: li
             combined = np.interp(t, for_dynamics.t, of_dynamics[id])
         if id in vibrato:
             depth = _vibrato(t, line, for_vibrato, of_vibrato[id], style, contrast)
-        made[id] = Intent(t, combined, depth, sounding)
+        made[id] = Intent(t, combined, depth, sounding, np.column_stack([line.starts, line.ends]))
     return made

@@ -23,6 +23,7 @@ stop: Stop
     <li><a href="#tracks">Tracks</a></li>
     <li><a href="#render">Render</a></li>
     <li><a href="#strength">Strength</a></li>
+    <li><a href="#attack">Attack and release</a></li>
     <li><a href="#solo">Solo and section</a></li>
     <li><a href="#lanes">The E/M/V view</a></li>
     <li><a href="#listen">Listening</a></li>
@@ -62,7 +63,7 @@ stop: Stop
   </div>
 </div>
 
-<p>This manual describes the program as it was in December 2026. The pictures were taken of the dark page in English. The page also speaks Korean and Japanese, and has a light look.</p>
+<p>This manual describes String Emotizer {{version}} (December 2026). The pictures were taken of the dark page in English. The page also speaks Korean and Japanese, and has a light look.</p>
 <div class="note">
   <p>The program is still being made. The curves have yet to be refined by ear, and <a href="#libraries">measuring a library</a> and <a href="#personal">My style</a> have not been tried with real products and real working files.</p>
 </div>
@@ -73,7 +74,7 @@ stop: Stop
 
 <h3>Before you begin</h3>
 <ol>
-  <li>Get the program: download the <a href="https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip">zip file</a> (about 45 MB) and unpack it. If you use git, clone the repository instead.</li>
+  <li>Get the program: download the <a href="https://github.com/incheol-kim/emotizer/archive/refs/tags/v{{version}}.zip">zip file of String Emotizer {{version}}</a> (about 45 MB) and unpack it. If you use git, clone the repository instead.</li>
   <li>Install <a href="https://docs.astral.sh/uv/">uv</a>. Nothing else is needed: uv fetches Python and the rest the first time the program runs.</li>
   <li>In the <code>string</code> folder of what you unpacked, run <code>run.bat</code> (a double click will do; <code>./run.sh</code> on macOS and Linux). The page opens in your browser.</li>
 </ol>
@@ -103,6 +104,7 @@ stop: Stop
   <ul>
     <li>Every track that is taken for a string instrument is on, and E, M and V are drawn for each.</li>
     <li>Both strengths, of E·M and of V, are <code>normal</code>.</li>
+    <li>Attack and release are 0.5 (as the engine draws).</li>
     <li>The solo emphasis is 0 (a solo player and a section are drawn alike).</li>
     <li>The library is <code>generic</code> (not fitted to any product).</li>
   </ul>
@@ -124,19 +126,21 @@ stop: Stop
 
 <h3>The bar at the top</h3>
 <figure class="wide">
-  <div class="stage"><img data-shot="bar" alt="The bar at the top, its nine groups numbered"></div>
+  <div class="stage"><img data-shot="bar" alt="The bar at the top, its eleven groups numbered"></div>
   <figcaption>The rows were pushed apart for this picture to make room for the numbers. They stand closer in the program.</figcaption>
 </figure>
 <ol class="marks">
   <li><strong>The file.</strong> <span class="key">Open</span> and the name of the file that is open.</li>
   <li><strong>Tracks, controller numbers.</strong> Take tracks out of the work (<a href="#tracks">Tracks</a>), and say which controllers E, M and V are written to (<a href="#cc">Controller numbers</a>).</li>
-  <li><strong>Strength, solo emphasis, Render.</strong> The strength of E·M and that of V (<a href="#strength">Strength</a>), the solo emphasis slider (<a href="#solo">Solo and section</a>), and <span class="key">Render</span>, which draws the curves.</li>
+  <li><strong>Strength.</strong> The strength of E·M and that of V (<a href="#strength">Strength</a>).</li>
+  <li><strong>Attack, Release.</strong> How notes begin and end (<a href="#attack">Attack and release</a>).</li>
+  <li><strong>Solo emphasis, Render.</strong> The solo emphasis slider (<a href="#solo">Solo and section</a>), and <span class="key">Render</span>, which draws the curves.</li>
   <li><strong>Libraries.</strong> Add and measure sample libraries (<a href="#libraries">Measuring a library</a>).</li>
   <li><strong>My style.</strong> Draw in the style learned from your own files (<a href="#personal">My style</a>).</li>
   <li><strong>Playing.</strong> Play and back to the start, where the playing is, with CC, the volume, the sound (<a href="#listen">Listening</a>).</li>
   <li><strong>Saving.</strong> The file name, the folder, incremental, <span class="key">Save</span> (<a href="#save">Saving</a>).</li>
   <li><strong>Language, tips, looks, zoom.</strong> (<a href="#settings">Language, tips, looks</a>)</li>
-  <li><strong>The title and GitHub.</strong> The mark opens the program's repository in a new tab.</li>
+  <li><strong>The title, the version, GitHub.</strong> The number beside the title is the version you are running. The mark opens the program's repository in a new tab.</li>
 </ol>
 
 <!-- ============================================================================================ -->
@@ -248,7 +252,7 @@ stop: Stop
 <h2 id="strength">Strength</h2>
 <p>There are two strengths. Each is one of <code>subtle</code>, <code>mild</code>, <code>normal</code>, <code>aggressive</code>, <code>extreme</code>, and both begin as <code>normal</code>.</p>
 <figure>
-  <div class="stage"><img data-shot="strength" alt="In the bar at the top: the choice of Strength E·M, the choice of V, the solo emphasis slider, the Render button"></div>
+  <div class="stage"><img data-shot="strength" alt="In the bar at the top: the choice of Strength E·M and the choice of V"></div>
 </figure>
 <ul>
   <li><strong>Strength E·M.</strong> How far the dynamics curve moves from its middle. The stronger, the louder the loud places and the softer the soft ones.</li>
@@ -290,6 +294,57 @@ stop: Stop
   <figcaption>Only the strength of V was changed. Only the V curve at the bottom differs; E and M are as they were.</figcaption>
 </figure>
 <p>The right strength differs from product to product. The quickest way is to save at several strengths and listen in your DAW. <a href="#command">The command line</a> makes the five strengths, or the twenty-five pairs, in one go.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="attack">Attack and release</h2>
+<p>Two sliders that say how notes begin and how they end, much as a synthesizer's attack and release do. Both go from 0 (fast) to 1 (slow), and the middle, <strong>0.5</strong>, is as the engine draws.</p>
+<figure>
+  <div class="stage"><img data-shot="envelope" alt="In the bar at the top: the Attack slider and the Release slider, both at 0.5"></div>
+</figure>
+<ul>
+  <li><strong>Attack towards 1 (slow).</strong> A note begins lower and takes longer to reach its level. It feels drawn up slowly from deep down, and suits slow legato.</li>
+  <li><strong>Attack towards 0 (fast).</strong> A note begins near its level from the start. It suits quick music in which the force is to be felt from the first instant of a note.</li>
+  <li><strong>Release towards 1 (slow).</strong> A note dies away earlier, more gently and further down. It does not go as deep as the attack.</li>
+  <li><strong>Release towards 0 (fast).</strong> A note holds its level longer, then falls briefly at its end, and less low.</li>
+</ul>
+<figure class="frames wide" data-seconds="2.8">
+  <div class="stage">
+    <img data-shot="attack-0" alt="Attack 0. The E curve begins high at every note">
+    <img data-shot="attack-5" alt="Attack 0.5. The E curve as the engine draws it">
+    <img data-shot="attack-10" alt="Attack 1. At every long note the E curve begins low and comes up slowly">
+  </div>
+  <ol class="said plain">
+    <li>Attack <strong>0</strong></li>
+    <li>Attack <strong>0.5</strong></li>
+    <li>Attack <strong>1</strong></li>
+  </ol>
+  <figcaption>One track of a slow piece, drawn with nothing but the attack changed. E (above) differs where the notes begin; M (below) stays as it is.</figcaption>
+</figure>
+<figure class="frames wide" data-seconds="2.8">
+  <div class="stage">
+    <img data-shot="release-0" alt="Release 0. At the end of a phrase the E curve holds for long and falls briefly">
+    <img data-shot="release-5" alt="Release 0.5. The E curve as the engine draws it">
+    <img data-shot="release-10" alt="Release 1. At the end of a phrase the E curve falls earlier and lower">
+  </div>
+  <ol class="said plain">
+    <li>Release <strong>0</strong></li>
+    <li>Release <strong>0.5</strong></li>
+    <li>Release <strong>1</strong></li>
+  </ol>
+  <figcaption>The same track, drawn with nothing but the release changed. The difference is largest before a rest.</figcaption>
+</figure>
+<h3>Every note takes it differently</h3>
+<p>Even with a slider at its end, not every note is treated alike. If short notes began low too, the sound would pump, and notes would not reach their level, so that everything became softer. How much a note takes is decided by its length and by what is around it.</p>
+<ul>
+  <li><strong>Length.</strong> A long note (from about 1.2 seconds) takes all of it, a short one (under 0.35 seconds) is left alone, and those between take a part. However deep a note begins, it is back at its level by about its middle.</li>
+  <li><strong>After a rest, or following on.</strong> A note that begins anew after a rest goes deepest; one that follows another at once goes less deep (as a change of bow does). Where two notes meet, the first comes down to where the second begins, so that no value jumps.</li>
+  <li><strong>A long note reached at the end of quick ones</strong> takes less. A note that a run arrives at is not swelled into.</li>
+  <li><strong>Where the music is loud</strong> it goes less deep, where it is soft deeper.</li>
+  <li><strong>The release</strong> does most to a long note before a rest (the end of a phrase). A note that is followed at once takes little of it, and only if it is long.</li>
+  <li><strong>Towards 0 (fast)</strong> takes away what the curve already has. A note that swells in begins high from the start; a note that fades holds on longer. Nothing is raised above what the note reaches by itself.</li>
+</ul>
+<p>In a track that uses E and M it goes to E alone. M (the large flow, the timbre) stays as it is, so the level the notes reach and their timbre do not change. In a track that uses only E or only M it goes to that one. The vibrato (V) is not changed.</p>
+<p>The two values are apart from the strengths and are remembered the next time. A double click on a slider takes it back to 0.5. What suits depends on the piece and on the instrument, so choose by listening.</p>
 
 <!-- ============================================================================================ -->
 <h2 id="solo">Solo and section</h2>
@@ -533,6 +588,7 @@ uv run string-emotizer render song.mid all:EMV --inst 5=vc --solo 2 --section 3,
   <tr><td>Solo emphasis</td><td><code>--emphasis 0.5</code> (0 to 1)</td><td>0</td></tr>
   <tr><td>Strength (E, M and V together)</td><td>Written bare, as <code>aggressive</code>. <code>all</code> makes a file for each of the five strengths (<code>song_emo_subtle.mid</code> …)</td><td><code>normal</code></td></tr>
   <tr><td>Strength (E·M and V apart)</td><td><code>--em aggressive --v subtle</code>. With one of them given, the other is <code>normal</code>. <code>--v all</code> makes five files (<code>song_emo_v-subtle.mid</code> …), <code>--em all</code> five too (<code>song_emo_em-subtle.mid</code> …), <code>--em all --v all</code> twenty-five (<code>song_emo_em-subtle_v-mild.mid</code> …)</td><td>Both <code>normal</code></td></tr>
+  <tr><td>Attack, release</td><td><code>--attack 0.8 --release 0.6</code> (0 to 1; 0 is fast, 1 is slow; either may be given alone)</td><td>Both 0.5</td></tr>
   <tr><td>freeze</td><td><code>--freeze 2:M,3:E</code>: takes part in the computation but keeps what the file had. <code>--freeze all:M</code> is every track that is rendered</td><td>None</td></tr>
   <tr><td>Controller numbers</td><td><code>--cc E=11,M=1,V=21</code></td><td>11, 1, 21</td></tr>
   <tr><td>Library</td><td><code>--library "Hall Strings"</code> (every track that is rendered) or <code>--library "1=Hall Strings,3=Other"</code> (track by track). One that was measured on the page</td><td><code>generic</code></td></tr>
@@ -557,7 +613,8 @@ kill.bat list           <span class="what">only says which servers are running</
 kill.bat 5860           <span class="what">ends the server on that port alone</span></code></pre>
 <p>On macOS and Linux, <code>./run.sh</code> and <code>./kill.sh</code> are used the same way.</p>
 <ul>
-  <li><strong>The program can be had as one zip file.</strong> <a href="https://github.com/incheol-kim/emotizer/archive/refs/heads/main.zip">Download it</a> and unpack it. For a newer version, download and unpack again, and move what you made (the folder <code>string/user/</code>) into the new folder.</li>
+  <li><strong>The program can be had as one zip file.</strong> <a href="https://github.com/incheol-kim/emotizer/archive/refs/tags/v{{version}}.zip">Download String Emotizer {{version}}</a> and unpack it. For a newer version, download and unpack again, and move what you made (the folder <code>string/user/</code>) into the new folder.</li>
+  <li><strong>The version.</strong> The version you are running stands beside the title at the top right of the page. On the command line it is <code>uv run string-emotizer --version</code>. The other versions, and what changed in each, are under <a href="https://github.com/incheol-kim/emotizer/releases">Releases</a>.</li>
   <li><strong>uv is all you need.</strong> uv fetches Python and the packages the first time only. Without uv, <code>run.bat</code> says how to install it.</li>
   <li><strong>Your MIDI files do not leave this computer.</strong> The program is reached only at an address of this computer (127.0.0.1), and drawing and saving use no network.</li>
   <li><strong>To end</strong>, press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the window that started it, or run <code>kill.bat</code> if that window cannot be found. <code>kill.bat</code> ends only the String Emotizer.</li>
@@ -571,12 +628,14 @@ kill.bat 5860           <span class="what">ends the server on that port alone</s
 <ul>
   <li><strong>Dynamics (E and M).</strong> A small neural network, taught on 2,228 string controller curves drawn by composers, draws the shape of each part's curve. An analysis of the ensemble gives each part its role and the piece its rise and fall, and with them how high a curve stands and how far it moves.</li>
   <li><strong>Vibrato (V).</strong> Drawn by rules. Their numbers are fitted to what was measured in real string playing (45 recordings, each of one player alone): none on very short notes; it comes soon after a note begins, deepens slowly and eases at the note's end; wider high on the instrument, shallow on the double bass, none on the lowest string played open.</li>
+  <li><strong>How notes begin and end.</strong> With the attack or the release away from 0.5, the beginning and the end of each note are drawn anew on the dynamics curve. How much a note takes is decided by its length and by what is around it (<a href="#attack">Attack and release</a>).</li>
   <li><strong>The same input gives the same result.</strong> Nothing in the drawing is random.</li>
 </ul>
 <p>The grounds, the sources and the measurements are in <code>string/docs/render-research.md</code> of the repository (in Korean), and the licences of what the program comes with in <code>string/docs/licenses.md</code>.</p>
 <h3>What has not been checked yet</h3>
 <ul>
   <li>The curves have yet to be refined by ear. How E and M are divided, the strengths, and the height of each role are first values.</li>
+  <li>The numbers that decide how much of the attack and the release each note takes are first values too. They have to be refined by listening through an instrument.</li>
   <li>The vibrato's numbers were measured in solo playing. Whether they suit a product for sections has to be heard.</li>
   <li>Measuring a library and My style have not been tried with real products and real working files.</li>
   <li>The page was checked in Edge and Chrome only.</li>
@@ -590,6 +649,7 @@ kill.bat 5860           <span class="what">ends the server on that port alone</s
   <tr><td>"Nothing to compute" is shown</td><td>No track that is on has an attribute in use. Check the tracks' on and use.</td></tr>
   <tr><td>A track is opened switched off</td><td>It is named as another instrument, or is on the drum channel. If it is a string part, switch it on and choose its instrument.</td></tr>
   <tr><td>The instrument or solo/section is wrong</td><td>Change it in the track row. A guessed instrument is shown in slanted letters.</td></tr>
+  <tr><td>In a slow piece the notes begin too hard</td><td>Raise the attack above 0.5 and render again. If the ends of notes sound cut off, raise the release (<a href="#attack">Attack and release</a>).</td></tr>
   <tr><td>The vibrato is too much in the DAW</td><td>Lower the strength of V and render again. If it still sounds odd, see under <a href="#cc">Controller numbers</a> whether the product listens to V's number for something else.</td></tr>
   <tr><td>Nothing changes in the DAW</td><td>The product may listen to numbers other than 11, 1 and 21. Change the numbers and save again.</td></tr>
   <tr><td>There is no sound</td><td>See that the track is on, that the volume slider is not down, and that the browser's tab is not muted. The MuseScore sound takes a while to get ready the first time.</td></tr>

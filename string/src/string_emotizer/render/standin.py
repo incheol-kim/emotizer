@@ -135,5 +135,6 @@ def intents(doc: Document, state: ProjectState, dynamics: list[str], vibrato: li
             combined=_combined(t, spans, sounding, np.interp(t, grid, together_in_dynamics)) if id in dynamics else None,
             vibrato=_vibrato(t, spans, np.interp(t, grid, together_in_vibrato)) if id in vibrato else None,
             sounding=sounding,
+            spans=spans,
         )
     return made

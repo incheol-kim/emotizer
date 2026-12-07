@@ -274,3 +274,58 @@ def test_the_vibrato_is_as_strong_as_it_is_told_whatever_e_and_m_are():
     assert max(v for _, v in shallow["V"]) < max(v for _, v in usual["V"]) < max(v for _, v in deep["V"])
     strong = lanes("extreme", "normal")
     assert strong["V"] == usual["V"] and strong["E"] != usual["E"]
+
+
+def slow(doc, uses, **settings):
+    state = state_of(doc, uses)
+    for name, value in settings.items():
+        setattr(state, name, value)
+    return render(doc, state)
+
+
+def value_at(doc, events, second):
+    """What a curve says at a moment: the last value at or before it."""
+    tick = doc.tempo.ticks(second)
+    return [value for at, value in events if at <= tick][-1]
+
+
+def test_attack_and_release_in_the_middle_are_the_render_as_it_was():
+    uses = {"1": "EMV", "2": "EM", "4": "E"}
+    assert slow(quartet(), uses, attack=0.5, release=0.5) == render(quartet(), state_of(quartet(), uses))
+
+
+def test_a_slow_attack_begins_the_long_notes_lower_and_leaves_the_vibrato_alone():
+    doc, uses = quartet(), {"1": "EV", "4": "EV"}
+    plain, drawn = render(doc, state_of(doc, uses)), slow(doc, uses, attack=1.0)
+    # The cello's two notes are four and one and a half seconds long, the second after a rest (at 4.5 s).
+    assert value_at(doc, drawn["4"]["E"], 4.5) < value_at(doc, plain["4"]["E"], 4.5) - 10
+    assert value_at(doc, drawn["4"]["E"], 0.0) < value_at(doc, plain["4"]["E"], 0.0) - 10
+    assert abs(value_at(doc, drawn["4"]["E"], 3.0) - value_at(doc, plain["4"]["E"], 3.0)) <= 1  # the middle is as it was
+    assert drawn["1"]["V"] == plain["1"]["V"] and drawn["4"]["V"] == plain["4"]["V"]
+
+
+def test_a_slow_release_ends_a_phrase_lower():
+    doc, uses = quartet(), {"4": "E"}
+    plain, drawn = render(doc, state_of(doc, uses)), slow(doc, uses, release=1.0)
+    assert drawn["4"]["E"][-1][1] < plain["4"]["E"][-1][1] - 5
+    assert abs(value_at(doc, drawn["4"]["E"], 1.0) - value_at(doc, plain["4"]["E"], 1.0)) <= 1
+
+
+def test_with_e_and_m_the_beginning_of_a_note_is_es_alone():
+    # How a note is begun and ended is detail: E takes all of it. M, the large flow (the layer the
+    # instrument plays, its timbre), is where it was, so the notes still reach their level.
+    doc, uses = quartet(), {"4": "EM"}
+    plain, drawn = render(doc, state_of(doc, uses)), slow(doc, uses, attack=1.0, release=1.0)
+    assert drawn["4"]["M"] == plain["4"]["M"]
+    assert value_at(doc, plain["4"]["E"], 4.5) - value_at(doc, drawn["4"]["E"], 4.5) > 10
+    assert abs(value_at(doc, drawn["4"]["E"], 2.0) - value_at(doc, plain["4"]["E"], 2.0)) <= 1
+    fast = slow(doc, uses, attack=0.0, release=0.0)
+    assert fast["4"]["M"] == plain["4"]["M"] and fast["4"]["E"] != plain["4"]["E"]
+
+
+def test_the_stand_in_engine_takes_attack_and_release_too(monkeypatch):
+    from string_emotizer.render import model
+    monkeypatch.setattr(model, "available", lambda folder=None: False)
+    doc, uses = quartet(), {"4": "E"}
+    plain, drawn = render(doc, state_of(doc, uses)), slow(doc, uses, attack=1.0)
+    assert plain["4"]["E"] != drawn["4"]["E"]

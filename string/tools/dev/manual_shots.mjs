@@ -128,6 +128,7 @@ const choose = (id, value) => run(`(() => { const s = document.getElementById(${
 const setIntensity = (value) => choose('intensity', value);       // the strength of E and M
 const setVibrato = (value) => choose('intensity-v', value);       // and that of the vibrato
 const setEmphasis = (value) => run(`(() => { const s = document.getElementById('solo-contrast'); s.value = ${value}; s.dispatchEvent(new Event('input')); s.dispatchEvent(new Event('change')); })()`);
+const setEnvelope = (id, value) => run(`(() => { const s = document.getElementById(${JSON.stringify(id)}); s.value = ${value}; s.dispatchEvent(new Event('input')); })()`);  // 'attack' or 'release'
 const zoomIn = async (times) => { for (let i = 0; i < times; i++) await page.click('#zoom-in'); };
 // In view row `row` (from 0): only the tracks `numbers`, only the attributes `attrs`.
 async function lane(row, numbers, attrs) {
@@ -335,6 +336,17 @@ try {
   await setVibrato('normal');
   await render();
 
+  // --- how the notes are begun and ended: the attack, then the release (M stays as it is) -------
+  for (const name of ['attack', 'release']) {
+    for (const value of [0, 0.5, 1]) {
+      await setEnvelope(name, value);
+      await render();
+      await shot(`${name}-${value * 10}`, { clip: await box(twoLanes) });
+    }
+    await setEnvelope(name, 0.5);
+  }
+  await render();
+
   // --- use and freeze: what the buttons look like ----------------------------------------------
   await run(`(() => { const row = document.querySelectorAll('#tracks .track.row')[1]; row.querySelector('.pill.use[data-a="V"]').click(); row.querySelector('.pill.freeze[data-a="E"]').click(); })()`);
   await settle(0.2);
@@ -424,6 +436,7 @@ try {
   await shot('saving', { clip: await box(group('#save')) });
   await shot('numbers', { clip: await box(group('#cc-E')) });
   await shot('strength', { clip: await box(group('#intensity')) });
+  await shot('envelope', { clip: await box(group('#attack')) });
   await shot('settings', { clip: await box(group('#language')) });
 
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(sizes, null, 1));

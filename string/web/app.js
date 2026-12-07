@@ -81,6 +81,7 @@ function take(opened) {
   S.project = opened.state;
   // What is set in the page stays as it is when another file is opened.
   S.project.solo_contrast = Number($('solo-contrast').value);
+  for (const name of ENVELOPE) S.project[name] = Number($(name).value);
   S.project.personal = personalChoice();
   S.tempo = tempoMap(S.doc.tempo, S.doc.ppq);
   S.bars = barLines(S.doc.timeSigs, S.doc.ppq, S.doc.length);
@@ -530,6 +531,29 @@ $('solo-contrast').addEventListener('input', () => {
   localStorage.setItem('string-emotizer.contrast', $('solo-contrast').value);
 });
 
+// How the notes are begun and ended: 0 (fast) to 1 (slow); in the middle as the engine draws them.
+const ENVELOPE = ['attack', 'release'];
+const MIDDLE = 0.5;
+function showEnvelope() {
+  for (const name of ENVELOPE) {
+    const value = Number($(name).value);
+    $(`${name}-value`).textContent = String(value);
+    $(`${name}-value`).classList.toggle('middle', value === MIDDLE);
+    if (S.project) S.project[name] = value;
+  }
+}
+for (const name of ENVELOPE) {
+  $(name).addEventListener('input', () => {
+    showEnvelope();
+    localStorage.setItem(`string-emotizer.${name}`, $(name).value);
+  });
+  // (the middle is where nothing is changed: a double click goes back to it)
+  $(name).addEventListener('dblclick', () => {
+    $(name).value = String(MIDDLE);
+    $(name).dispatchEvent(new Event('input'));
+  });
+}
+
 function ccNow() {
   return S.project ? S.project.cc : Object.fromEntries(ATTRS.map((a) => [a, Number($(`cc-${a}`).value)]));
 }
@@ -548,6 +572,8 @@ $('render').addEventListener('click', () => {
       .filter((track) => track.on && !track.removed).reduce((n, track) => n + ATTRS.filter((a) => track.freeze[a]).length, 0);
     say(nothing ? t('render.nothing')
       : t('render.done', { intensity: S.project.intensity, vibrato: S.project.vibrato_intensity, seconds: ((performance.now() - began) / 1000).toFixed(1),
+                           envelope: ENVELOPE.some((name) => S.project[name] !== MIDDLE)
+                             ? t('render.envelope', { attack: S.project.attack, release: S.project.release }) : '',
                            contrast: S.project.solo_contrast ? t('render.contrast', { value: S.project.solo_contrast }) : '' })
         + (personal === 'off' ? '' : t(`render.personal.${personal}`))
         + (S.project.personal !== 'off' && personal === 'off' ? t('render.personal.none') : '')
@@ -1068,8 +1094,15 @@ async function begin() {
   const kept = Number(localStorage.getItem('string-emotizer.contrast'));
   $('solo-contrast').value = kept >= 0 && kept <= 1 ? String(kept) : '0'; // (anything else the browser kept: no difference)
   showContrast();
+  for (const name of ENVELOPE) {
+    const before = localStorage.getItem(`string-emotizer.${name}`);
+    const value = before === null ? NaN : Number(before);
+    $(name).value = value >= 0 && value <= 1 ? String(value) : String(MIDDLE); // (anything else: as the engine draws)
+  }
+  showEnvelope();
   try {
     const status = await api.status();
+    $('version').textContent = status.version; // (the one the server is, which is the one pyproject.toml says)
     S.downloads = status.downloads;
     $('save-folder').value = localStorage.getItem('string-emotizer.folder') || status.downloads;
     // What the owner made with the program: the libraries, and the style of one's own (switched
