@@ -373,3 +373,26 @@ def test_the_stand_in_engine_takes_attack_and_release_too(monkeypatch):
     doc, uses = quartet(), {"4": "E"}
     plain, drawn = render(doc, state_of(doc, uses)), slow(doc, uses, attack=1.0)
     assert plain["4"]["E"] != drawn["4"]["E"]
+
+
+# --- another tempo than the file's ------------------------------------------------------------------
+
+def test_at_the_files_own_tempo_the_render_is_as_it_was():
+    doc, uses = quartet(), {"1": "EMV", "4": "EV"}
+    assert slow(doc, uses, bpm=None) == render(doc, state_of(doc, uses))
+    assert slow(doc, uses, bpm=120) == render(doc, state_of(doc, uses))  # (the quartet is at 120)
+
+
+def test_at_a_slower_tempo_the_notes_are_longer_ones_and_are_drawn_as_such():
+    # Eight notes of half a beat. At 240 beats a minute each lasts an eighth of a second: too short
+    # for a vibrato. At 30 each lasts a second, and has one. The curves are written at the file's
+    # ticks either way, to its end and no further.
+    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(i / 2, 0.5, 72 + i % 3, 80) for i in range(8)]}], tempos=[(0, 240)]))
+    uses = {"1": "EV"}
+    quick, slower = render(doc, state_of(doc, uses)), slow(doc, uses, bpm=30)
+    assert max(value for _, value in quick["1"]["V"]) == 0
+    assert max(value for _, value in slower["1"]["V"]) > 20
+    assert slower["1"]["E"] != quick["1"]["E"]
+    for lanes in (quick, slower):
+        for events in lanes["1"].values():
+            assert 0 <= events[0][0] and events[-1][0] <= doc.length

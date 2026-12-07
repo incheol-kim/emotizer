@@ -135,6 +135,8 @@ input[type=text], input[type=number], select {
 }
 input:focus, select:focus, button:focus-visible { outline: 1px solid var(--accent-text); outline-offset: 0; }
 input.cc { width: 46px; }
+input.bpm { width: 64px; }
+input.bpm.changed { color: var(--accent-text); border-color: var(--accent); } /* not the file's own tempo */
 input.bad { border-color: var(--bad); }
 .dim { color: var(--dim); }
 

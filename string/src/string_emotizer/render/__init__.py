@@ -12,7 +12,7 @@ from typing import Mapping
 
 from ..curves import to_events
 from ..midi_io import Document, Event
-from ..project import GENERIC, ProjectState, groups
+from ..project import GENERIC, ProjectState, groups, timed
 from .analysis import FAMILY
 from .split import apply_intensity, split
 from .engine import GRID_HZ, intents
@@ -35,6 +35,7 @@ def render(doc: Document, state: ProjectState, report: dict | None = None, *, st
     report["model"] ("general" or "personal"), report["unmeasured"] (the libraries tracks name
     that are not among `responses`).
     """
+    doc = timed(doc, state)  # at the tempo that is set: what a note's length is in seconds is drawn by
     dynamics, vibrato = groups(state)
     made = intents(doc, state, dynamics, vibrato, report, style)
     responses = responses or {}

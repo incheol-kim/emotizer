@@ -438,6 +438,14 @@ try {
   await shot('playing', { clip: await box(group('#play')) });
   await shot('saving', { clip: await box(group('#save')) });
   await shot('numbers', { clip: await box(group('#cc-E')) });
+  // the tempo: as the file has it, and set to another (the bar with the line that says what that did)
+  await shot('bpm', { clip: await box(group('#bpm')) });
+  const typed = (value) => run(`(() => { const f = document.getElementById('bpm'); f.value = ${JSON.stringify(value)}; f.dispatchEvent(new Event('change')); })()`);
+  await typed('30');
+  await settle(0.3);
+  await shot('bpm-set', { clip: await box(`(() => { const m = document.getElementById('message').getBoundingClientRect(); return [0, 0, 1200, m.bottom + 4]; })()`) });
+  await typed('');  // (emptied: the file's own tempo again)
+  await settle(0.2);
   await shot('strength', { clip: await box(group('#intensity', 2)) });
   await slide('intensity', 0.63);
   await slide('intensity-v', 0.3);

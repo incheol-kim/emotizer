@@ -22,6 +22,7 @@ stop: 停止
     <li><a href="#emv">E、M、V</a></li>
     <li><a href="#tracks">トラック</a></li>
     <li><a href="#render">Render</a></li>
+    <li><a href="#bpm">テンポ（BPM）</a></li>
     <li><a href="#strength">強さ</a></li>
     <li><a href="#attack">アタックとリリース</a></li>
     <li><a href="#solo">ソロとセクション</a></li>
@@ -106,6 +107,7 @@ stop: 停止
     <li>強さは E·M も V も <code>normal</code> です（スライダーの0.53）。</li>
     <li>アタックとリリースは 0.5 です（エンジンの描いたまま）。</li>
     <li>ソロ強調は 0 です（ソロとセクションを同じように描きます）。</li>
+    <li>テンポはファイルに書かれた値です。</li>
     <li>ライブラリは <code>generic</code> です（特定の製品に合わせません）。</li>
   </ul>
 </div>
@@ -126,11 +128,12 @@ stop: 停止
 
 <h3>上部のバー</h3>
 <figure class="wide">
-  <div class="stage"><img data-shot="bar" alt="上部のバー。11のまとまりに番号が付いている"></div>
+  <div class="stage"><img data-shot="bar" alt="上部のバー。12のまとまりに番号が付いている"></div>
   <figcaption>番号を入れるために行の間を広げて撮った画像です。実際はもっと詰まっています。</figcaption>
 </figure>
 <ol class="marks">
   <li><strong>ファイル。</strong><span class="key">開く</span>と、開いているファイルの名前。</li>
+  <li><strong>BPM。</strong>曲のテンポ。ファイルに書かれた値が出て、変えられます（<a href="#bpm">テンポ（BPM）</a>）。</li>
   <li><strong>トラック管理、CC番号。</strong>作業から外すトラックを選び（<a href="#tracks">トラック</a>）、E、M、V を何番のCCに書くかを決めます（<a href="#cc">CC番号</a>）。</li>
   <li><strong>強さ。</strong>E·M の強さと V の強さ（<a href="#strength">強さ</a>）。</li>
   <li><strong>アタック、リリース。</strong>音の始まり方と終わり方（<a href="#attack">アタックとリリース</a>）。</li>
@@ -247,6 +250,25 @@ stop: 停止
 </table></div>
 <p>上の画像のトラックを Render すると、M は描き直され、E はそのまま残り、V は消えます。オフのトラックと外したトラックには、Render は手を付けません。</p>
 <p>計算はオンのトラックどうしだけで行います。オフのトラックが何を弾いているかは見ません。</p>
+
+<!-- ============================================================================================ -->
+<h2 id="bpm">テンポ（BPM）</h2>
+<p>上部のバーの <strong>BPM</strong> の欄は、曲のテンポです（1分あたりの4分音符の数）。ファイルを開くと、ファイルに書かれた値が出ます。数値を変えて Enter を押すと、そのテンポになります。</p>
+<figure>
+  <div class="stage"><img data-shot="bpm" alt="上部のバーの BPM の欄。ファイルに書かれたテンポ50が入っている"></div>
+</figure>
+<figure class="wide">
+  <div class="stage"><img data-shot="bpm-set" alt="BPM の欄を30に変えた画面。欄の枠と数字の色が変わり、メッセージの行に変えたテンポと曲の長さが出ている"></div>
+  <figcaption>テンポを50から30に変えました。ファイルの値と違うときは欄の色が変わり、メッセージの行に曲の長さが新しく出ます。</figcaption>
+</figure>
+<ul>
+  <li><strong>なぜ変えるのか。</strong>エンジンは、音の長さを拍ではなく秒で見て描きます。長い音にはビブラートを深く、ごく短い音には入れない、という具合です。そのため、ファイルに書かれたテンポが実際に演奏するテンポと違うと、カーブも変わります。テンポなしで書き出したファイル（120で開きます）は、ここで実際のテンポに合わせてから Render します。</li>
+  <li><strong>変えると変わること。</strong>試聴がそのテンポで再生され、時刻と曲の長さもそれに合わせて出ます。Render はそのテンポで計算します。保存するファイルにもそのテンポを書き込みます。音符とカーブの位置（小節と拍）はそのままです。</li>
+  <li><strong>変えたあとは Render を押し直します。</strong>すでに描いたカーブは、前のテンポで計算したままで残っています。</li>
+  <li><strong>途中でテンポが変わる曲</strong>は、欄に最初のテンポが出ます。変えると、曲の中のすべてのテンポが同じ比率で変わります。</li>
+  <li><strong>ファイルの値に戻す。</strong>欄を空にして Enter を押します。</li>
+  <li>5から999まで入力できます。ほかのファイルを開くと、そのファイルのテンポが出ます（テンポはファイルごとの値なので、覚えません）。</li>
+</ul>
 
 <!-- ============================================================================================ -->
 <h2 id="strength">強さ</h2>
@@ -463,6 +485,7 @@ stop: 停止
   <li>すべてのトラックが入ります。音符やそのほかの内容は元のままです。</li>
   <li>オンのトラックは、いま画面にあるカーブで保存されます。</li>
   <li>オフのトラックと外したトラックは、元のまま保存されます。前に Render したカーブがあっても入りません。</li>
+  <li>テンポは元のままです。<a href="#bpm">BPM</a> を変えたときだけ、そのテンポを書き込みます。</li>
 </ul>
 
 <!-- ============================================================================================ -->
@@ -560,7 +583,7 @@ stop: 停止
 
 <h3>1. トラックを見る</h3>
 <pre><code>uv run string-emotizer list 曲.mid</code></pre>
-<pre><code>曲.mid: 5 tracks with notes, 6:33.5
+<pre><code>曲.mid: 5 tracks with notes, 6:33.5, 120 bpm
 # name     instrument player notes E (CC11) M (CC1) V (CC21) string?
 1 clarinet Viola ?    solo     843 -        -       -        no
 2 violinI  1st Violin solo     874 -        -       -        yes
@@ -601,6 +624,7 @@ uv run string-emotizer render 曲.mid all:EMV --inst 5=vc --solo 2 --section 3,4
   <tr><td>楽器</td><td><code>--inst 1=vn1,3=va</code>。<code>vn1</code> 第1ヴァイオリン、<code>vn2</code> 第2ヴァイオリン、<code>va</code> ヴィオラ、<code>vc</code> チェロ、<code>cb</code> コントラバス</td><td>名前から読み、なければ推定</td></tr>
   <tr><td>ソロ/セクション</td><td><code>--solo 1,2</code>、<code>--section 3,4</code>。<code>--solo all</code> は描くトラックすべて</td><td>名前と編成から推定</td></tr>
   <tr><td>ソロ強調</td><td><code>--emphasis 0.5</code>（0〜1）</td><td>0</td></tr>
+  <tr><td>テンポ</td><td><code>--bpm 60</code>。そのテンポで計算し、ファイルにもそのテンポを書き込みます。ファイルのテンポは <code>list</code> の最初の行に出ます</td><td>ファイルに書かれたテンポ</td></tr>
   <tr><td>強さ（E·M·V を一緒に）</td><td><code>aggressive</code> のように名前を、または <code>0.6</code> のように0〜1の数値（1が extreme）をそのまま書きます。<code>all</code> なら5つの強さのファイル（<code>曲_emo_subtle.mid</code> …）</td><td><code>normal</code></td></tr>
   <tr><td>強さ（E·M と V を別々に）</td><td><code>--em aggressive --v subtle</code>。数値も使えます（<code>--em 0.9 --v 0.3</code>）。片方だけ書くと、もう片方は <code>normal</code>。<code>--v all</code> は5個（<code>曲_emo_v-subtle.mid</code> …）、<code>--em all</code> も5個（<code>曲_emo_em-subtle.mid</code> …）、<code>--em all --v all</code> は25個（<code>曲_emo_em-subtle_v-mild.mid</code> …）</td><td>どちらも <code>normal</code></td></tr>
   <tr><td>アタック、リリース</td><td><code>--attack 0.8 --release 0.6</code>（0〜1。0は速く、1は遅く。片方だけでも書けます）</td><td>どちらも0.5</td></tr>

@@ -8,7 +8,7 @@
 
 import { api, toBase64 } from './api.js';
 import { drawLane, drawRuler, drawTrack, valueY } from './draw.js';
-import { ATTRS, barLines, chooseTrack, curvesOfRow, formatClock, onIncremental, pitchSpan, tempoMap, tickToX, trackColor, valueAt,
+import { ATTRS, atBpm, barLines, bpmOf, chooseTrack, curvesOfRow, formatClock, onIncremental, pitchSpan, tempoMap, tickToX, trackColor, valueAt,
          xToTick } from './geometry.js';
 import { LANGUAGES, firstLanguage, getLanguage, setLanguage, t } from './i18n.js';
 import { Player, USUAL_VOLUME } from './sound.js';
@@ -84,7 +84,8 @@ function take(opened) {
   for (const name of ENVELOPE) S.project[name] = Number($(name).value);
   for (const id of Object.keys(STRENGTH)) S.project[STRENGTH[id]] = Number($(id).value);
   S.project.personal = personalChoice();
-  S.tempo = tempoMap(S.doc.tempo, S.doc.ppq);
+  S.tempo = tempoMap(atBpm(S.doc.tempo, S.project.bpm), S.doc.ppq);
+  showBpm();
   S.bars = barLines(S.doc.timeSigs, S.doc.ppq, S.doc.length);
   S.shapes = {};
   for (const track of S.doc.tracks) S.shapes[track.id] = shapeOf(track);
@@ -577,6 +578,40 @@ $('solo-contrast').addEventListener('input', () => {
   localStorage.setItem('string-emotizer.contrast', $('solo-contrast').value);
 });
 
+// The tempo, in beats a minute at the start of the piece: the file's own until it is changed in
+// the field (S.project.bpm; null: the file's own). The file's changes of tempo follow in
+// proportion. The page's clock and its playing go by it at once; the curves are drawn for it at
+// the next render (the engine draws by what a note's length is in seconds), and a save writes it.
+const BPM = [5, 999];
+const bpmSaid = (bpm) => String(Math.round(bpm * 100) / 100);
+function showBpm() {
+  $('bpm').disabled = false;
+  $('bpm').value = bpmSaid(S.project.bpm ?? bpmOf(S.doc.tempo));
+  $('bpm').classList.toggle('changed', S.project.bpm !== null);
+}
+function setBpm(bpm) {
+  const own = bpmOf(S.doc.tempo);
+  S.project.bpm = bpm !== null && Math.abs(bpm - own) >= 0.005 ? bpm : null; // (the file's own, as it is shown: the file as it is)
+  S.tempo = tempoMap(atBpm(S.doc.tempo, S.project.bpm), S.doc.ppq);
+  showBpm();
+  placePlayhead();
+  replay();
+  const clock = formatClock(S.tempo.seconds(S.doc.length));
+  say(S.project.bpm === null ? t('bpm.file', { bpm: bpmSaid(own), clock })
+    : t('bpm.set', { bpm: bpmSaid(S.project.bpm), file: bpmSaid(own), clock }), 'good');
+}
+$('bpm').addEventListener('change', () => {
+  if (!S.project) return;
+  const written = $('bpm').value.trim();
+  if (written === '') return setBpm(null); // (emptied: back to what the file says)
+  const bpm = Number(written);
+  if (!(bpm >= BPM[0] && bpm <= BPM[1])) {
+    showBpm();
+    return say(t('bpm.range', { low: BPM[0], high: BPM[1] }), 'bad');
+  }
+  setBpm(bpm);
+});
+
 // How the notes are begun and ended: 0 (fast) to 1 (slow); in the middle as the engine draws them.
 const ENVELOPE = ['attack', 'release'];
 const MIDDLE = 0.5;
@@ -618,6 +653,7 @@ $('render').addEventListener('click', () => {
       .filter((track) => track.on && !track.removed).reduce((n, track) => n + ATTRS.filter((a) => track.freeze[a]).length, 0);
     say(nothing ? t('render.nothing')
       : t('render.done', { intensity: strengthSaid(S.project.intensity), vibrato: strengthSaid(S.project.vibrato_intensity), seconds: ((performance.now() - began) / 1000).toFixed(1),
+                           bpm: S.project.bpm === null ? '' : t('render.bpm', { bpm: bpmSaid(S.project.bpm) }),
                            envelope: ENVELOPE.some((name) => S.project[name] !== MIDDLE)
                              ? t('render.envelope', { attack: S.project.attack, release: S.project.release }) : '',
                            contrast: S.project.solo_contrast ? t('render.contrast', { value: S.project.solo_contrast }) : '' })

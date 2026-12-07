@@ -31,6 +31,11 @@
     <span id="file-name" class="dim" data-i18n="file.none">파일을 열거나 끌어다 놓으세요</span>
   </div>
   <div class="group">
+    <!-- The tempo the piece begins at, in beats a minute: the file's own until it is changed here.
+         A render draws for it, the playing follows it, and a save writes it. -->
+    <label data-tip="tip.bpm">BPM <input id="bpm" class="bpm" type="number" min="5" max="999" step="any" disabled></label>
+  </div>
+  <div class="group">
     <button id="manage" data-i18n="manage" data-tip="tip.manage">트랙 관리 ▾</button>
     <label data-tip="tip.cc.E">E <input id="cc-E" class="cc" type="number" min="0" max="119" value="11"></label>
     <label data-tip="tip.cc.M">M <input id="cc-M" class="cc" type="number" min="0" max="119" value="1"></label>
