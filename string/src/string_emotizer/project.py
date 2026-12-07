@@ -5,11 +5,13 @@ E is expression (volume), M is modulation (the dynamic layer), V is vibrato. A l
 events of one of them for one track, and says whether they are the file's or a render's.
 """
 
+import dataclasses
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
 from .instruments import assign_instruments, guess_solo, named_as_other
 from .midi_io import Document, Event
+from .tempo import BPM_RANGE
 
 ATTRS = ("E", "M", "V")
 DEFAULT_CC = {"E": 11, "M": 1, "V": 21}
@@ -77,6 +79,17 @@ class ProjectState:
     # How the notes are begun and ended, each 0 (fast) to 1 (slow); in the middle as the engine draws them.
     attack: float = 0.5
     release: float = 0.5
+    # The tempo the piece begins at, in beats a minute, when it is not the file's (None: the
+    # file's own). The file's changes of tempo follow in proportion (tempo.TempoMap.at_bpm). A
+    # render computes with it (a note's length in seconds is what the engine draws by), and a
+    # save writes it.
+    bpm: float | None = None
+
+
+def timed(doc: Document, state: ProjectState) -> Document:
+    """The document at the tempo the state sets: the document itself when that is the file's own."""
+    tempo = doc.tempo.at_bpm(state.bpm)
+    return doc if tempo is doc.tempo else dataclasses.replace(doc, tempo=tempo)
 
 
 def has_own_curve(events: Sequence[Event]) -> bool:
@@ -181,7 +194,7 @@ def retarget(doc: Document, state: ProjectState, cc: Mapping[str, int]) -> Proje
             lanes[id][a] = lane
     return ProjectState(cc=cc, intensity=state.intensity, tracks=tracks, lanes=lanes, solo_contrast=state.solo_contrast,
                         personal=state.personal, vibrato_intensity=state.vibrato_intensity,
-                        attack=state.attack, release=state.release)
+                        attack=state.attack, release=state.release, bpm=state.bpm)
 
 
 def state_to_json(state: ProjectState) -> dict:
@@ -198,6 +211,7 @@ def state_to_json(state: ProjectState) -> dict:
         "personal": state.personal,
         "attack": state.attack,
         "release": state.release,
+        "bpm": state.bpm,
     }
 
 
@@ -242,6 +256,11 @@ def state_from_json(data) -> ProjectState:
             if type(envelope[name]) not in (int, float) or not 0 <= envelope[name] <= 1:
                 raise ValueError(f"{envelope[name]!r} is not a value of the {name} (0, fast, to 1, slow)")
             envelope[name] = float(envelope[name])
+        bpm = data.get("bpm")  # (None, and a state of an earlier page: the file's own tempo)
+        if bpm is not None:
+            if type(bpm) not in (int, float) or not BPM_RANGE[0] <= bpm <= BPM_RANGE[1]:
+                raise ValueError(f"{bpm!r} is not a tempo ({BPM_RANGE[0]:g} to {BPM_RANGE[1]:g} beats a minute)")
+            bpm = float(bpm)
         personal = data.get("personal", "off")
         if personal not in PERSONAL:
             raise ValueError(f"{personal!r} is not a kind of personal style ({', '.join(PERSONAL)})")
@@ -266,4 +285,4 @@ def state_from_json(data) -> ProjectState:
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"not a state: {type(error).__name__} {error}") from error
     return ProjectState(cc=cc, intensity=intensity, tracks=tracks, lanes=lanes, solo_contrast=float(contrast),
-                        personal=personal, vibrato_intensity=vibrato_intensity, **envelope)
+                        personal=personal, vibrato_intensity=vibrato_intensity, bpm=bpm, **envelope)

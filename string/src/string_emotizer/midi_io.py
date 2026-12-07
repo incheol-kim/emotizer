@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Mapping
 import mido
 
 from .notes import aside
-from .tempo import TempoMap
+from .tempo import TempoMap, scaled
 
 if TYPE_CHECKING:
     from .project import ProjectState
@@ -186,14 +186,19 @@ def write_midi(original: bytes, state: "ProjectState") -> bytes:
     the file's events of that lane's controller number go, the lane's events come, on every
     channel the track's notes are on. Every other message of such a track keeps its place and
     its tick, and a track chunk that is not touched is given back byte for byte.
+
+    A tempo that is set otherwise than the file says (state.bpm) is written too: every tempo
+    event of the file in the same proportion, and one at the start of a file that names none
+    there. Only the chunks that hold a tempo event are touched for it.
     """
     numbers = list(state.cc.values())
     shared = sorted({number for number in numbers if numbers.count(number) > 1})
     if shared:  # one controller cannot carry two curves
         raise ValueError(f"two attributes are set to controller {shared[0]}: they must have different numbers")
     file = _read(original)
+    doc = parse_midi(original)
     changed: dict[int, mido.MidiTrack] = {}
-    for track in parse_midi(original).tracks:
+    for track in doc.tracks:
         track_state = state.tracks.get(track.id)
         if track_state is None or track_state.removed or not track_state.on:
             continue
@@ -209,12 +214,41 @@ def write_midi(original: bytes, state: "ProjectState") -> bytes:
         else:
             index, only_channel = int(track.id), None
         changed[index] = _with_curves(changed.get(index, file.tracks[index]), curves, track.channels, only_channel)
+    tempo = doc.tempo.at_bpm(state.bpm)
+    if tempo is not doc.tempo:
+        was, becomes = doc.tempo.changes[0][1], tempo.changes[0][1]
+        begins_with_one = False
+        for index, track in enumerate(file.tracks):
+            ticks = _tempo_ticks(track)
+            if ticks:
+                changed[index] = _with_tempo(changed.get(index, track), was, becomes)
+                begins_with_one = begins_with_one or 0 in ticks
+        if not begins_with_one:  # (it began at 120 because it said nothing: now it has to say)
+            first = changed.get(0, file.tracks[0])
+            changed[0] = mido.MidiTrack([mido.MetaMessage("set_tempo", tempo=becomes, time=0), *first])
     if not changed:
         return original
     header, chunks, rest = _chunks(original)
     for index, track in changed.items():
         chunks[index] = _chunk_of(track)
     return header + b"".join(chunks) + rest
+
+
+def _tempo_ticks(track: mido.MidiTrack) -> set[int]:
+    """The ticks at which a track chunk names a tempo."""
+    now, ticks = 0, set()
+    for message in track:
+        now += message.time
+        if message.type == "set_tempo":
+            ticks.add(now)
+    return ticks
+
+
+def _with_tempo(track: mido.MidiTrack, was: int, becomes: int) -> mido.MidiTrack:
+    """A track chunk with its tempo events as they are when the file's first tempo `was` and
+    `becomes` another; every message keeps its place and its tick."""
+    return mido.MidiTrack(message.copy(tempo=scaled(message.tempo, was, becomes)) if message.type == "set_tempo" else message
+                          for message in track)
 
 
 def _chunks(data: bytes) -> tuple[bytes, list[bytes], bytes]:

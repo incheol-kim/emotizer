@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { barLines, chooseTrack, curvesOfRow, firstAtOrAfter, formatClock, onIncremental, pitchSpan, tempoMap, tickToX, trackColor,
+import { atBpm, barLines, bpmOf, chooseTrack, curvesOfRow, firstAtOrAfter, formatClock, onIncremental, pitchSpan, tempoMap, tickToX, trackColor,
          valueAt, xToTick } from '../web/geometry.js';
 
 test('seconds across a tempo change, and back', () => {
@@ -134,4 +134,27 @@ test('a track has a colour for the dark ground and one for the light, each seen 
   // a thin curve on white needs a colour well darker than the ground (3 to 1 is what a drawn line is asked for)
   for (const colour of light) assert.ok(contrast(colour, '#fbfcfe') >= 3.2, `${colour} on the light ground: ${contrast(colour, '#fbfcfe').toFixed(2)}`);
   for (const colour of light) assert.ok(contrast('#ffffff', colour) >= 3.2, `white on ${colour}`); // the number on a track's badge
+});
+
+// The same numbers as tests/test_tempo.py: the page and the program must scale a tempo alike.
+test('the tempo a file begins with, in beats a minute', () => {
+  assert.equal(bpmOf([[0, 500000]]), 120);
+  assert.equal(bpmOf([[0, 1000000], [960, 500000]]), 60);
+});
+
+test('another tempo scales every change in proportion, in whole microseconds a file can hold', () => {
+  assert.deepEqual(atBpm([[0, 500000], [960, 1000000]], 60), [[0, 1000000], [960, 2000000]]);
+  assert.deepEqual(atBpm([[0, 500000], [960, 1000000]], 240), [[0, 250000], [960, 500000]]);
+  assert.deepEqual(atBpm([[0, 500000]], 97), [[0, 618557]]);
+  assert.deepEqual(atBpm([[0, 500000], [480, 5]], 240), [[0, 250000], [480, 3]]); // (a half goes up)
+  assert.deepEqual(atBpm([[0, 500000], [480, 16000000]], 60), [[0, 1000000], [480, 16777215]]);
+  assert.deepEqual(atBpm([[0, 500000], [480, 1]], 900)[1], [480, 1]);
+});
+
+test("the file's own tempo is the file as it is", () => {
+  const changes = [[0, 500000], [960, 1000000]];
+  assert.equal(atBpm(changes, null), changes);
+  assert.equal(atBpm(changes, 120), changes);
+  const odd = [[0, 899999]]; // shown as 66.67
+  assert.equal(atBpm(odd, 66.67), odd);
 });

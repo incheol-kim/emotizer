@@ -22,6 +22,7 @@ stop: Stop
     <li><a href="#emv">E, M, V</a></li>
     <li><a href="#tracks">Tracks</a></li>
     <li><a href="#render">Render</a></li>
+    <li><a href="#bpm">Tempo (BPM)</a></li>
     <li><a href="#strength">Strength</a></li>
     <li><a href="#attack">Attack and release</a></li>
     <li><a href="#solo">Solo and section</a></li>
@@ -106,6 +107,7 @@ stop: Stop
     <li>Both strengths, of E·M and of V, are <code>normal</code> (0.53 on the slider).</li>
     <li>Attack and release are 0.5 (as the engine draws).</li>
     <li>The solo emphasis is 0 (a solo player and a section are drawn alike).</li>
+    <li>The tempo is what the file says.</li>
     <li>The library is <code>generic</code> (not fitted to any product).</li>
   </ul>
 </div>
@@ -126,11 +128,12 @@ stop: Stop
 
 <h3>The bar at the top</h3>
 <figure class="wide">
-  <div class="stage"><img data-shot="bar" alt="The bar at the top, its eleven groups numbered"></div>
+  <div class="stage"><img data-shot="bar" alt="The bar at the top, its twelve groups numbered"></div>
   <figcaption>The rows were pushed apart for this picture to make room for the numbers. They stand closer in the program.</figcaption>
 </figure>
 <ol class="marks">
   <li><strong>The file.</strong> <span class="key">Open</span> and the name of the file that is open.</li>
+  <li><strong>BPM.</strong> The tempo of the piece. It shows what the file says, and can be changed (<a href="#bpm">Tempo (BPM)</a>).</li>
   <li><strong>Tracks, controller numbers.</strong> Take tracks out of the work (<a href="#tracks">Tracks</a>), and say which controllers E, M and V are written to (<a href="#cc">Controller numbers</a>).</li>
   <li><strong>Strength.</strong> The strength of E·M and that of V (<a href="#strength">Strength</a>).</li>
   <li><strong>Attack, Release.</strong> How notes begin and end (<a href="#attack">Attack and release</a>).</li>
@@ -247,6 +250,25 @@ stop: Stop
 </table></div>
 <p>A render of the track in the picture above draws M anew, leaves E as it is, and clears V. Tracks that are switched off or taken out are not touched by a render.</p>
 <p>Only the tracks that are on are computed together. What a track that is off plays is not looked at.</p>
+
+<!-- ============================================================================================ -->
+<h2 id="bpm">Tempo (BPM)</h2>
+<p>The <strong>BPM</strong> field in the bar at the top is the tempo of the piece (quarter notes a minute). When a file is opened it shows what the file says. Change the number and press Enter, and that is the tempo.</p>
+<figure>
+  <div class="stage"><img data-shot="bpm" alt="The BPM field in the bar at the top. It holds 50, the tempo the file says"></div>
+</figure>
+<figure class="wide">
+  <div class="stage"><img data-shot="bpm-set" alt="The page with the BPM field changed to 30. The field's border and number have another colour, and the message line says the new tempo and how long the piece lasts"></div>
+  <figcaption>The tempo changed from 50 to 30. A tempo that is not the file's has another colour, and the message line says how long the piece now lasts.</figcaption>
+</figure>
+<ul>
+  <li><strong>Why change it.</strong> The engine draws by how long a note is in seconds, not in beats: a deep vibrato for a long note, none for a very short one. So when the tempo in the file is not the tempo the piece will be played at, the curves differ. A file that was exported without a tempo (it opens at 120) is set to its real tempo here, and then rendered.</li>
+  <li><strong>What a change does.</strong> The preview plays at that tempo, and the clock and the length of the piece follow it. Render computes with it. The file you save is written at it. Where the notes and the curves lie (bars and beats) stays as it is.</li>
+  <li><strong>Render again after a change.</strong> Curves that were drawn before stay as they were computed, for the earlier tempo.</li>
+  <li><strong>A piece whose tempo changes</strong> shows the tempo it begins with. Change it, and every tempo in the piece changes in the same proportion.</li>
+  <li><strong>Back to what the file says.</strong> Empty the field and press Enter.</li>
+  <li>A tempo is a number from 5 to 999. When another file is opened, its tempo is shown (a tempo belongs to a file, so it is not remembered).</li>
+</ul>
 
 <!-- ============================================================================================ -->
 <h2 id="strength">Strength</h2>
@@ -463,6 +485,7 @@ stop: Stop
   <li>Every track is in it. The notes and everything else are as they came.</li>
   <li>A track that is on is saved with the curves the page shows now.</li>
   <li>A track that is off or taken out is saved as it came, even if curves were rendered for it before.</li>
+  <li>The tempo is as it came. Only when you changed the <a href="#bpm">BPM</a> is that tempo written.</li>
 </ul>
 
 <!-- ============================================================================================ -->
@@ -560,7 +583,7 @@ stop: Stop
 
 <h3>1. Look at the tracks</h3>
 <pre><code>uv run string-emotizer list song.mid</code></pre>
-<pre><code>song.mid: 5 tracks with notes, 6:33.5
+<pre><code>song.mid: 5 tracks with notes, 6:33.5, 120 bpm
 # name     instrument player notes E (CC11) M (CC1) V (CC21) string?
 1 clarinet Viola ?    solo     843 -        -       -        no
 2 violinI  1st Violin solo     874 -        -       -        yes
@@ -601,6 +624,7 @@ uv run string-emotizer render song.mid all:EMV --inst 5=vc --solo 2 --section 3,
   <tr><td>Instrument</td><td><code>--inst 1=vn1,3=va</code>. <code>vn1</code> 1st violin, <code>vn2</code> 2nd violin, <code>va</code> viola, <code>vc</code> cello, <code>cb</code> contrabass</td><td>Read from the name, else guessed</td></tr>
   <tr><td>Solo / section</td><td><code>--solo 1,2</code>, <code>--section 3,4</code>. <code>--solo all</code> is every track that is rendered</td><td>Guessed from the names and the ensemble</td></tr>
   <tr><td>Solo emphasis</td><td><code>--emphasis 0.5</code> (0 to 1)</td><td>0</td></tr>
+  <tr><td>Tempo</td><td><code>--bpm 60</code>. The render computes with that tempo and the file is written at it. The first line of <code>list</code> says the file's tempo</td><td>The tempo the file says</td></tr>
   <tr><td>Strength (E, M and V together)</td><td>Written bare: a name, as <code>aggressive</code>, or a number from 0 to 1, as <code>0.6</code> (1 is extreme). <code>all</code> makes a file for each of the five strengths (<code>song_emo_subtle.mid</code> …)</td><td><code>normal</code></td></tr>
   <tr><td>Strength (E·M and V apart)</td><td><code>--em aggressive --v subtle</code>. Numbers work too (<code>--em 0.9 --v 0.3</code>). With one of them given, the other is <code>normal</code>. <code>--v all</code> makes five files (<code>song_emo_v-subtle.mid</code> …), <code>--em all</code> five too (<code>song_emo_em-subtle.mid</code> …), <code>--em all --v all</code> twenty-five (<code>song_emo_em-subtle_v-mild.mid</code> …)</td><td>Both <code>normal</code></td></tr>
   <tr><td>Attack, release</td><td><code>--attack 0.8 --release 0.6</code> (0 to 1; 0 is fast, 1 is slow; either may be given alone)</td><td>Both 0.5</td></tr>

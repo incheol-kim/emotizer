@@ -344,3 +344,32 @@ def test_a_state_takes_a_strength_as_a_number_or_by_its_name():
             state_from_json({**data, "intensity": spoiled})
         with pytest.raises(ValueError):
             state_from_json({**data, "vibrato_intensity": spoiled})
+
+
+# --- the tempo, when it is not the file's -------------------------------------------------------------
+
+def test_the_tempo_is_the_files_until_it_is_set_and_goes_through_json_and_a_change_of_numbers():
+    from string_emotizer.project import retarget, state_from_json, state_to_json, timed
+
+    doc = parse_midi(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}], tempos=[(0, 120), (2, 60)]))
+    state = default_state(doc)
+    assert state.bpm is None and state_to_json(state)["bpm"] is None
+    assert timed(doc, state) is doc
+    state.bpm = 96.5
+    said = state_to_json(state)
+    assert said["bpm"] == 96.5 and state_from_json(said) == state
+    assert retarget(doc, state, {"E": 7, "M": 1, "V": 21}).bpm == 96.5
+    slower = timed(doc, state)
+    assert slower.tempo == doc.tempo.at_bpm(96.5) and slower.tracks == doc.tracks and slower.length == doc.length
+    del said["bpm"]  # (a state of a page from before the tempo could be set)
+    assert state_from_json(said).bpm is None
+
+
+@pytest.mark.parametrize("value", [0, 4, 1000, "fast", True, float("nan"), [120]])
+def test_a_tempo_that_is_none_is_refused(value):
+    from string_emotizer.project import state_from_json, state_to_json
+
+    data = state_to_json(default_state(parse_midi(make_midi([{"name": "Violin", "notes": [(0, 4, 72, 80)]}]))))
+    data["bpm"] = value
+    with pytest.raises(ValueError):
+        state_from_json(data)

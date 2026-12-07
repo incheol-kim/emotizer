@@ -27,6 +27,7 @@ from .render.analysis import FAMILY
 from .render.features import in_range
 from .render.style import GENERAL
 from .server import DEFAULT_PORT, make_server
+from .tempo import BPM_RANGE
 from .userdata import home
 
 _TRACK_WORD = re.compile(r"(\d+|all):([EMV]+)", re.IGNORECASE)
@@ -112,6 +113,10 @@ def build_parser() -> argparse.ArgumentParser:
     rendering.add_argument("--release", type=float, default=0.5, metavar="0..1",
                            help="how the notes are ended, from 0 (fast: held longer, ending less low) to 1 (slow: dying "
                                 "away earlier and further); 0.5, the usual: as the engine draws them")
+    rendering.add_argument("--bpm", type=float, metavar="BEATS",
+                           help="the tempo the piece begins at, in beats a minute, when it is not what the file says "
+                                "(the page's BPM): the render draws for it and the file is written at it; the file's "
+                                "changes of tempo follow in proportion (string-emotizer list says the file's tempo)")
     rendering.add_argument("--library", default="", metavar="NAME | N=NAME,...",
                            help="the measured library the curves are written for: one for every track, or track by track "
                                 "(libraries are added and measured in the page)")
@@ -154,7 +159,9 @@ def _instrument(state: ProjectState, id: str) -> str:
 def _list(args) -> int:
     path, _, doc, state = _open(args.file)
     seconds = float(doc.tempo.seconds(doc.length))
-    print(f"{path.name}: {len(doc.tracks)} tracks with notes, {int(seconds // 60)}:{seconds % 60:04.1f}")
+    changes = len(doc.tempo.changes) - 1
+    print(f"{path.name}: {len(doc.tracks)} tracks with notes, {int(seconds // 60)}:{seconds % 60:04.1f}, "
+          f"{round(doc.tempo.bpm, 2):g} bpm" + (f" at the start ({changes} changes of tempo)" if changes else ""))
     rows = [("#", "name", "instrument", "player", "notes", *(f"{a} (CC{state.cc[a]})" for a in ATTRS), "string?")]
     for track in doc.tracks:
         own = []
@@ -307,6 +314,15 @@ def _render(args) -> int:
         state.tracks[known(int(number))].instrument = instrument
         state.tracks[known(int(number))].guessed = False
 
+    # The tempo, when it is not the file's.
+    if args.bpm is not None:
+        try:
+            doc.tempo.at_bpm(args.bpm)
+        except ValueError:
+            raise _Refused(f"--bpm {args.bpm:g}: a tempo is {BPM_RANGE[0]:g} to {BPM_RANGE[1]:g} beats a minute "
+                           f"(the file begins at {doc.tempo.bpm:.5g})") from None
+        state.bpm = args.bpm
+
     # How the notes are begun and ended.
     for option in ("attack", "release"):
         value = getattr(args, option)
@@ -427,6 +443,7 @@ def _render(args) -> int:
             raise _Refused(f"{target}: cannot be written ({error.strerror or error}); is it open in another program?") from error
         print(f"wrote {target}  (E and M {strength_said(one)}, V {strength_said(other)}; "
               f"attack {state.attack:g}, release {state.release:g}; "
+              + (f"{state.bpm:g} bpm; " if doc.tempo.at_bpm(state.bpm) is not doc.tempo else "") +
               f"solo emphasis {state.solo_contrast:g}"
               + (f"; personal style: {args.personal}" if args.personal else "") + ")")
         if place > 0:

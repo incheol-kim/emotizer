@@ -1,3 +1,4 @@
+import re
 import pytest
 
 from helpers import make_midi, messages
@@ -622,3 +623,32 @@ def test_the_help_says_that_a_strength_can_be_a_number(capsys):
     with pytest.raises(SystemExit):
         main(["render", "--help"])
     assert "number from 0 to 1" in " ".join(capsys.readouterr().out.split())
+
+
+# --- another tempo than the file's ------------------------------------------------------------------
+
+def test_bpm_sets_the_tempo_the_render_computes_with_and_the_file_is_written_at(concerto, tmp_path, capsys):
+    words = [str(concerto), "all:EMV"]
+    assert main(["render", *words, "-o", str(tmp_path / "plain.mid")]) == 0
+    first = capsys.readouterr().out.splitlines()[0]
+    assert " bpm;" not in first  # (the file's own tempo is not said)
+    before = parse_midi((tmp_path / "plain.mid").read_bytes())
+    slower = round(before.tempo.bpm / 2, 2)
+    assert main(["render", *words, "--bpm", str(slower), "-o", str(tmp_path / "slower.mid")]) == 0
+    assert f"{slower:g} bpm" in capsys.readouterr().out.splitlines()[0]
+    after = parse_midi((tmp_path / "slower.mid").read_bytes())
+    assert after.tempo == before.tempo.at_bpm(slower) and after.tempo != before.tempo
+    assert [track.notes for track in after.tracks] == [track.notes for track in before.tracks]
+    assert [track.cc for track in after.tracks] != [track.cc for track in before.tracks]  # (drawn for the slower notes)
+
+
+@pytest.mark.parametrize("value", ["0", "4", "1000", "nan"])
+def test_a_bpm_that_is_no_tempo_is_refused(concerto, capsys, value):
+    assert main(["render", str(concerto), "1:EM", "--bpm", value]) == 2
+    assert "--bpm" in capsys.readouterr().err
+
+
+def test_list_says_the_tempo_the_file_has(concerto, capsys):
+    assert main(["list", str(concerto)]) == 0
+    first = capsys.readouterr().out.splitlines()[0]
+    assert re.search(r"\d+(\.\d+)? bpm", first)

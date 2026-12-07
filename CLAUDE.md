@@ -25,6 +25,14 @@ is shipped comes from.
   movement goes to M (the large flow), the detail (the shape of single notes, opening and closing
   the sound) to E. With only one of them in use the whole curve is written to that one. This is
   one formula, not tuned to any sample library.
+- **The tempo can be set otherwise than the file says.** `ProjectState.bpm` (None: the file's
+  own) is the beats a minute at the start of the piece; the file's changes of tempo follow in
+  proportion (`tempo.py: TempoMap.at_bpm`, whole microseconds, a half up; the page does the same
+  sum in `geometry.js: atBpm`, and tests hold the two to the same numbers). The engine draws by
+  what a note's length is in seconds, so a render computes with the tempo that is set
+  (`project.timed`); the page's clock and playing follow it; a save writes it (every tempo event
+  of the file in that proportion, one at the start of a file that names none there). Where notes
+  and curves lie in ticks never changes, and with the tempo not set a save writes no tempo.
 - **Two strengths**: one for E and M (how far the dynamics move about their middle), one for V
   (how deep the vibrato is), chosen apart: what suits a sample library's dynamics need not suit
   its vibrato. A strength is a number from 0 (not at all) to 1 (extreme), and five of them have
@@ -101,13 +109,14 @@ run.bat [file.mid] [port]                 the page in the browser (run.sh on mac
 kill.bat [list] [port ...]                ends the servers that are running (kill.sh on macOS and Linux)
 uv run string-emotizer serve [file.mid] [--port 5858] [--no-open]
 uv run string-emotizer list <file.mid>    the tracks: number, name, guessed instrument, solo or section, notes, the file's own curves,
-                                          whether it is taken for a string instrument
+                                          whether it is taken for a string instrument; its first line says the tempo the file begins with
 uv run string-emotizer render <file.mid> 1:EV 2:EM 3:V aggressive
                                           renders those attributes of those tracks into <name>_emo.mid
                                           (a strength is a name or a number from 0 to 1, extreme being 1: 0.6, --em 0.9 --v 0.3;
                                           a strength written bare is that of E, M and V together; --em and --v say the two
                                           apart and do not stand beside a bare one; all for any: a file for each strength,
                                           twenty-five with --em all --v all;
+                                          --bpm 60: the tempo the render computes with and the file is written at, when not the file's;
                                           all:EMV: every string track; -o, --freeze 2:M,3:E,
                                           --inst 1=vn1, --cc V=2, --solo 1 --section 2 (or all), --emphasis 0.5 (the page's solo
                                           emphasis; --contrast is its older name), --attack 0.8 --release 0.6 (the page's two
@@ -157,7 +166,7 @@ string/
   src/string_emotizer/
     midi_io.py        bytes <-> Document: parse_midi, write_midi (untouched chunks byte for byte), doc_to_json
     notes.py          which notes of a track are no music whatever the instrument
-    tempo.py, meter.py    ticks <-> seconds; where the bars begin
+    tempo.py, meter.py    ticks <-> seconds, and the map at another tempo than the file's; where the bars begin
     instruments.py    which of the five instruments a track is; one player or a section
     project.py        ProjectState and its rules: default_state, groups, apply_render, retarget, JSON
     curves.py         a computed curve as controller events

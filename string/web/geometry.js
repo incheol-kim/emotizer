@@ -32,6 +32,23 @@ export function tempoMap(changes, ppq) {
   };
 }
 
+// The tempo a file begins with, in beats (quarter notes) a minute; `changes` are [tick, microseconds a quarter note].
+export function bpmOf(changes) {
+  return 60e6 / changes[0][1];
+}
+
+// The changes of tempo when the piece begins at `bpm` beats a minute and not at what the file
+// says: every change in the same proportion, in whole microseconds a file can hold (a half goes
+// up). null, or the file's own tempo to the hundredth it is shown with: the changes themselves.
+// The program does the same sum (tempo.py: TempoMap.at_bpm), so that the page plays and counts
+// the seconds as a render computes them and a save writes them.
+export function atBpm(changes, bpm) {
+  if (bpm === null || bpm === undefined || Math.abs(bpm - bpmOf(changes)) < 0.005) return changes;
+  const was = changes[0][1];
+  const becomes = Math.floor(60e6 / bpm + 0.5);
+  return changes.map(([tick, tempo]) => [tick, Math.min(Math.max(Math.floor((2 * tempo * becomes + was) / (2 * was)), 1), 0xFFFFFF)]);
+}
+
 // Where the bars begin: [{tick, number, beat}], the last being the bar line at or after the end.
 // timeSigs are [tick, numerator, denominator]; `beat` is the length of the bar's beat in ticks.
 export function barLines(timeSigs, ppq, length) {
